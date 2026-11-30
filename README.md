@@ -1,130 +1,90 @@
-# Weather App (React)
+# 여행 날씨 체크
 
-This is a weather application built using **React** with **Vite**, styled using **Tailwind CSS**, and fetching weather data from the **OpenWeather API**.
+여행지와 날짜를 입력하면 **그날의 날씨를 미리 알려주는** 웹 서비스입니다.
+16일 안의 날짜는 일기예보로, 그보다 먼 날짜는 과거 10년 동안의 실제 기록으로 날씨를 예상합니다.
 
-The app utilizes the `navigator.geolocation` object to retrieve the user's current location, and a custom hook `useGeolocation` was created to handle and provide the user's coordinates. The app also leverages **Axios** for API requests, **Tanstack Query** (formerly React Query) for data fetching and caching, **JSX** for structuring components, and **React Hooks** for state and effect management.
+<img src="./assets/screenshot-forecast.png" alt="경주시의 3일 뒤 예보와 시간대별 날씨" width="560"/>
 
-## Features
+## 주요 기능
 
-- Displays current weather based on city input or user's location.
-- Shows temperature, weather conditions, humidity, and wind speed.
-- Uses `navigator.geolocation` to detect the user's current position.
-- Custom `useGeolocation` hook for managing geolocation data.
-- Utilizes **Axios** for handling API requests.
-- Uses **Tanstack Query** for efficient data fetching and caching.
-- Custom `useFetchWeather` hook for managing weather data.
-- Built with **JSX** and **React Hooks** (useState, useEffect) for smooth component management.
-- Responsive design using Tailwind CSS.
-- Fetches data from the OpenWeather API.
-- Google Analytics, npm package React Google Analytics 4
-- React Context API, hook useContext
-- React Icons
+- **여행지 검색:** 국내(서울, 경주, 제주시)와 해외(오사카, 다낭, 파리) 모두 한국어로 검색하고 자동완성됩니다. 키보드(↑↓, Enter, Esc)로도 고를 수 있습니다.
+- **예보 (오늘부터 16일):** 날씨, 최고/최저 기온, 비 올 확률, 강수량, 최대 풍속과 3시간 간격 날씨를 보여줍니다.
+- **통계 기반 예상 (그 이후):** 과거 10년 같은 날짜의 기록으로 비 올 확률과 평균 기온을 계산합니다. 화면에 `과거 10년 통계`라고 표시해 예보와 구분합니다.
+- **화면 설정:** °C/°F 전환과 다크모드를 지원하고, 설정은 브라우저에 저장됩니다.
 
-## Demo
+| 먼 날짜: 통계 기반 예상 | 모바일 · 다크모드 |
+|---|---|
+| <img src="./assets/screenshot-climate.png" alt="경주시의 60일 뒤 날씨를 과거 10년 통계로 예상한 화면" width="420"/> | <img src="./assets/screenshot-mobile-dark.png" alt="모바일 다크모드에서 본 오사카 예보" width="220"/> |
 
-You can view a live demo of the app [here](https://dzmitryur.github.io/weather-app-react/).
+## 날씨는 이렇게 계산합니다
 
-## Watch on YouTube:
+| 날짜 | 데이터 | 비 올 확률 |
+|---|---|---|
+| 오늘부터 16일 | [Open-Meteo 예보 API](https://open-meteo.com/en/docs) | 예보의 하루 최대 강수 확률 |
+| 그 이후 | [Open-Meteo 과거 기록 API](https://open-meteo.com/en/docs/historical-weather-api), 과거 10년 같은 날짜 | 10년 중 비나 눈이 1mm 이상 온 해의 비율 (예: 4년 → 40%) |
 
-You can watch a YouTube video on how to build Weather App
+- 2월 29일은 평년에는 2월 28일 기록을 씁니다.
+- 과거 기록 API는 같은 IP의 동시 요청이 많으면 거절합니다. 그래서 연도별 요청을 동시에 4개까지만 보내고, 거절되면 다시 시도합니다. 먼 날짜는 조회에 2~5초쯤 걸립니다.
+- 지명 검색은 [Photon](https://photon.komoot.io/)(국내 지명에 강함)과 [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api)(해외 지명에 강함)을 동시에 조회해 합칩니다. 자세한 이유는 [docs/PLAN.md](docs/PLAN.md) 2절에 있습니다.
 
-<div align="left">
-      <a href="https://youtu.be/rJqAmxqKNiw">
-         <img src="https://img.youtube.com/vi/rJqAmxqKNiw/0.jpg" alt="Watch Weather App on YouTube">
-      </a>
-</div>
+## 시작하기
 
-## Screenshots
+[Node.js](https://nodejs.org/) 18 이상이 필요합니다. **API 키는 필요 없습니다.**
 
-### Light Mode
+```bash
+git clone https://github.com/OSS-T3-weatherPJ/OSS-TPJ-weather.git
+cd OSS-TPJ-weather
+npm install
+npm run dev
+```
 
-<img src="./assets/Screenshot-Weather-App.png" alt="Screenshot of the Weather App" width="500"/>
+브라우저에서 http://localhost:5173/OSS-TPJ-weather/ 를 엽니다. 주소 끝의 `/OSS-TPJ-weather/`는 GitHub Pages 배포 경로에 맞춘 것입니다.
 
-### Dark Mode
+Google Analytics를 쓰려면 `.env.example`을 참고해 `.env.local`에 `VITE_GOOGLE_ANALYTICS_ID`를 넣으세요. 선택 사항입니다.
 
-<img src="./assets/Screenshot-Weather-App-NewYork.png" alt="Screenshot of the Weather App" width="500"/>
+### 명령어
 
-## Technologies Used
+| 명령어 | 하는 일 |
+|---|---|
+| `npm run dev` | 개발 서버 실행 |
+| `npm test` | 단위 테스트 실행 (Vitest) |
+| `npm run lint` | ESLint 검사 |
+| `npm run build` | `dist/`에 배포용 빌드 |
+| `npm run preview` | 빌드 결과 미리 보기 |
+| `npm run deploy` | 빌드 후 GitHub Pages(`gh-pages` 브랜치)에 배포 |
 
-- **React**: Front-end framework
-- **Vite**: Development build tool for fast project setup
-- **Tailwind CSS**: Utility-first CSS framework for styling
-- **OpenWeather API**: Provides weather data
-- **Axios**: Promise-based HTTP client for making requests to the OpenWeather API
-- **Tanstack Query**: Data fetching, caching, and synchronization for handling asynchronous operations
-- **JSX**: Syntax extension for writing HTML in JavaScript
-- **React Hooks**: Custom and built-in hooks for managing component logic (e.g., `useGeolocation`, `useFetchWeather`, `useState`, `useEffect`)
-- **navigator.geolocation**: To access the user's current coordinates
+## 기술 스택
 
-## Installation and Setup
+React 18 · Vite 5 · Tailwind CSS 3 · TanStack Query 5 · Axios · React Icons · Vitest
 
-To get a local copy up and running, follow these steps:
+## 폴더 구조
 
-### Prerequisites
+```
+src/
+├── components/   화면 컴포넌트 (TripWeather가 메인 화면)
+├── hooks/        데이터 조회(useTripWeather, usePlaceSearch)와 단위 설정(useMetrics)
+├── services/     외부 API 호출: weather.js(예보·과거 기록), geocoding.js(지명 검색)
+├── utils/        날짜 계산, 통계 계산, 날씨 코드 변환 등 순수 함수
+└── constants.js  기준값 (통계 연도 수, 비 판정 기준 등)
+docs/PLAN.md      구현 계획과 결정 사항
+```
 
-Make sure you have the following installed:
+테스트는 대상 파일 옆에 `*.test.js`로 둡니다.
 
-- [Node.js](https://nodejs.org/)
-- [Vite](https://vitejs.dev/)
+## 로드맵
 
-### Installation
+- [x] **Phase 1:** 여행지와 날짜 하나 → 그날의 날씨
+- [ ] **Phase 2:** 여행 기간 → 날짜별 날씨 목록. 비 오는 날(비 올 확률 50% 이상)이 30% 이상이면 앞뒤 2주 안에서 대체 기간을 추천
 
-1. Clone the repository:
+자세한 계획은 [docs/PLAN.md](docs/PLAN.md)에 있습니다.
 
-   ```bash
-   git clone https://github.com/DzmitryUr/weather-app-react.git
-   cd weather-app-react
-   ```
+## 기여 방법
 
-2. Install dependencies:
+브랜치는 `타입/설명`(예: `feat/phase2-date-range`), 커밋 메시지는 `타입: 영어 설명`(예: `feat: add search`) 형식입니다.
+타입은 `feat`, `fix`, `docs`, `style`, `refactor`입니다. 자세한 규칙은 [docs/PLAN.md](docs/PLAN.md) 5절을 참고하세요.
 
-   ```bash
-   npm install
-   ```
+## 출처와 라이선스
 
-3. Create a .env.local file at the root of the project and add your OpenWeather API Key and Google Analytics ID(optional):
-
-   ```bash
-   VITE_API_KEY=your_openweather_api_key
-   ```
-
-   You can get your API key by signing up at [OpenWeather](https://openweathermap.org/).
-   You can use file `.env.example` as an example
-
-4. Start the development server:
-
-   ```bash
-   npm run dev
-   ```
-
-5. Open the app in your browser:
-
-   ```bash
-   http://localhost:5173
-   ```
-
-## Usage
-
-- Enter the name of the city in the search bar or allow the app to access your location.
-- The app will display the current weather information including temperature, humidity, and wind speed.
-- The weather data is fetched in real-time from the **OpenWeather API** using **Axios**.
-- **Tanstack Query** is used for caching and synchronizing the fetched data.
-- If location access is granted, the app will use the `useGeolocation` hook to retrieve your coordinates and display the weather for your current location.
-
-## Contributing
-
-If you'd like to contribute, feel free to create a pull request or open an issue to discuss the changes.
-
-## License
-
-This project is licensed under the MIT License.
-
-## Acknowledgements
-
-- [Vite](https://vitejs.dev/)
-- [React](https://reactjs.org/)
-- [Tailwind CSS](https://tailwindcss.com/)
-- [OpenWeather API](https://openweathermap.org/)
-- [Axios](https://axios-http.com/)
-- [Tanstack Query](https://tanstack.com/query/latest)
-- [navigator.geolocation](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation_API)
+- 이 프로젝트는 [DzmitryUr/weather-app-react](https://github.com/DzmitryUr/weather-app-react)(MIT)를 바탕으로 만들었습니다. 라이선스는 [MIT](LICENSE)입니다.
+- 날씨 데이터: [Open-Meteo](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- 지명 데이터: [Photon](https://photon.komoot.io/), [© OpenStreetMap 기여자](https://www.openstreetmap.org/copyright) ([ODbL](https://opendatacommons.org/licenses/odbl/)), [GeoNames](https://www.geonames.org/) (Open-Meteo Geocoding)

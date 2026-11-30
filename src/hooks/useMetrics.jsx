@@ -1,8 +1,10 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 
 const MetricsContext = createContext();
 
 export const METRIC = 'metric';
+const IMPERIAL = 'imperial';
+const STORAGE_KEY = 'metric';
 
 const metric = {
   units: METRIC,
@@ -11,33 +13,31 @@ const metric = {
 };
 
 const imperial = {
-  units: 'imperial',
+  units: IMPERIAL,
   temperature: 'F',
-  wind: 'm/h',
+  wind: 'mph',
 };
 
+function readStoredMetrics() {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === IMPERIAL ? imperial : metric;
+  } catch {
+    return metric;
+  }
+}
+
 export function MetricsProvider({ children }) {
-  const [metrics, setMetrics] = useState(metric);
-
-  useEffect(() => {
-    const storedMetric = localStorage.getItem(METRIC);
-
-    if (storedMetric === 'imperial') {
-      setMetrics(imperial);
-    }
-  }, []);
+  const [metrics, setMetrics] = useState(readStoredMetrics);
 
   const toggleMetric = () => {
-    setMetrics((currentMetric) => {
-      let newMetric = {};
-      if (currentMetric.units === METRIC) {
-        newMetric = { ...imperial };
-      } else {
-        newMetric = { ...metric };
+    setMetrics((current) => {
+      const next = current.units === METRIC ? imperial : metric;
+      try {
+        localStorage.setItem(STORAGE_KEY, next.units);
+      } catch {
+        // 저장에 실패해도 이번 방문 동안은 바뀐 단위를 쓴다.
       }
-
-      localStorage.setItem(METRIC, newMetric.units);
-      return newMetric;
+      return next;
     });
   };
 
