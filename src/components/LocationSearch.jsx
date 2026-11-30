@@ -9,8 +9,17 @@ const formatPlace = (place) =>
 /**
  * 여행지 자동완성 입력.
  * 사용자가 목록에서 장소를 고르면 onSelect(place), 다시 입력을 고치면 onSelect(null)을 부른다.
+ *
+ * inputRef: 폼이 입력창에 focus할 수 있게 연결하는 ref (함수 컴포넌트는 ref를 props로 받을 수 없어 이름을 바꿨다)
+ * inputProps: required, aria-invalid처럼 입력창에 그대로 붙일 속성
  */
-export function LocationSearch({ inputId, selectedPlace, onSelect }) {
+export function LocationSearch({
+  inputId,
+  inputRef,
+  selectedPlace,
+  onSelect,
+  ...inputProps
+}) {
   const [text, setText] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -68,6 +77,8 @@ export function LocationSearch({ inputId, selectedPlace, onSelect }) {
   return (
     <div className='relative'>
       <input
+        {...inputProps}
+        ref={inputRef}
         id={inputId}
         type='text'
         role='combobox'
