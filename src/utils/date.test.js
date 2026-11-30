@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import {
+  addDays,
+  diffDays,
+  eachDay,
+  formatKoreanDate,
+  isLeapYear,
+  shiftYears,
+  todayISO,
+} from './date';
+
+describe('addDays', () => {
+  it('월과 연도 경계를 넘는다', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+    expect(addDays('2028-03-01', -1)).toBe('2028-02-29');
+  });
+});
+
+describe('diffDays', () => {
+  it('두 날짜 사이의 일수를 부호와 함께 돌려준다', () => {
+    expect(diffDays('2026-11-30', '2026-12-16')).toBe(16);
+    expect(diffDays('2026-12-16', '2026-11-30')).toBe(-16);
+    expect(diffDays('2026-12-05', '2026-12-05')).toBe(0);
+  });
+});
+
+describe('eachDay', () => {
+  it('양 끝을 포함한다', () => {
+    expect(eachDay('2026-12-30', '2027-01-02')).toEqual([
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+    ]);
+  });
+
+  it('하루짜리 범위는 그 날짜 하나다', () => {
+    expect(eachDay('2026-12-05', '2026-12-05')).toEqual(['2026-12-05']);
+  });
+});
+
+describe('shiftYears', () => {
+  it('같은 월·일의 과거 날짜를 돌려준다', () => {
+    expect(shiftYears('2026-12-05', 1)).toBe('2025-12-05');
+    expect(shiftYears('2026-01-01', 10)).toBe('2016-01-01');
+  });
+
+  it('2월 29일은 평년이면 2월 28일로 바꾼다', () => {
+    expect(shiftYears('2028-02-29', 1)).toBe('2027-02-28');
+    expect(shiftYears('2028-02-29', 4)).toBe('2024-02-29');
+  });
+});
+
+describe('isLeapYear', () => {
+  it('4년, 100년, 400년 규칙을 따른다', () => {
+    expect(isLeapYear(2024)).toBe(true);
+    expect(isLeapYear(2026)).toBe(false);
+    expect(isLeapYear(2100)).toBe(false);
+    expect(isLeapYear(2000)).toBe(true);
+  });
+});
+
+describe('todayISO', () => {
+  it('기기 시간 기준 날짜를 YYYY-MM-DD로 돌려준다', () => {
+    expect(todayISO(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
+  });
+});
+
+describe('formatKoreanDate', () => {
+  it('요일을 포함한 한국어 날짜로 표시한다', () => {
+    expect(formatKoreanDate('2026-12-05')).toBe('2026년 12월 5일 (토)');
+  });
+});
