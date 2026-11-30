@@ -1,9 +1,9 @@
 {
-  "name": "weather-app-tailwind",
+  "name": "travel-weather-check",
   "private": true,
   "version": "0.0.0",
   "type": "module",
-  "homepage": "https://github.com/DzmitryUr/weather-app-react/",
+  "homepage": "https://oss-t3-weatherpj.github.io/OSS-TPJ-weather/",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

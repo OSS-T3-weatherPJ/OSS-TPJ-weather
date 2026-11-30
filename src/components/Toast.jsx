@@ -26,8 +26,10 @@ export function Toast({ message, type, duration }) {
     >
       <span className='mr-4'>{message}</span>
       <button
+        type='button'
         onClick={() => setIsVisible(false)}
-        className='bg-transparent hove:bg-white hover:text-black rounded-full p-1 '
+        className='bg-transparent hover:bg-white hover:text-black rounded-full p-1'
+        aria-label='알림 닫기'
       >
         X
       </button>
