@@ -16,8 +16,10 @@ export function LocationSearch({ inputId, selectedPlace, onSelect }) {
   const [activeIndex, setActiveIndex] = useState(-1);
   const listId = useId();
 
-  const { data: places = [], isFetching, isError, enabled } =
-    usePlaceSearch(text);
+  // 장소를 고른 뒤에는 입력창 글자('경주시, 경상북도, 대한민국')로 다시 검색하지 않는다.
+  const { places, loading, error, enabled } = usePlaceSearch(
+    selectedPlace ? '' : text,
+  );
 
   const showPopup = isOpen && enabled && !selectedPlace;
   const showOptions = showPopup && places.length > 0;
@@ -58,8 +60,8 @@ export function LocationSearch({ inputId, selectedPlace, onSelect }) {
 
   let status = null;
   if (showPopup && !showOptions) {
-    if (isFetching) status = '검색 중…';
-    else if (isError) status = '검색에 실패했어요. 잠시 후 다시 시도해 주세요.';
+    if (loading) status = '검색 중…';
+    else if (error) status = '검색에 실패했어요. 잠시 후 다시 시도해 주세요.';
     else status = '검색 결과가 없어요. 다른 이름으로 검색해 보세요.';
   }
 

@@ -11,7 +11,7 @@ const ERROR_MESSAGE =
 
 export function TripWeather() {
   const [trip, setTrip] = useState(null);
-  const { data: days, isLoading, isError } = useTripWeather(trip);
+  const { days, loading, error } = useTripWeather(trip);
   const day = days?.[0];
 
   return (
@@ -20,7 +20,7 @@ export function TripWeather() {
         <TripForm onSubmit={setTrip} />
       </section>
 
-      {isError && <Toast message={ERROR_MESSAGE} type='error' />}
+      {error && <Toast message={ERROR_MESSAGE} type='error' />}
 
       {!trip && (
         <p className='rounded-lg bg-white/70 p-4 text-center dark:bg-gray-800/70'>
@@ -30,7 +30,7 @@ export function TripWeather() {
         </p>
       )}
 
-      {isLoading && (
+      {loading && (
         <p role='status' className={`${CARD_CLASS} text-center`}>
           날씨를 불러오는 중이에요…
           <br />
