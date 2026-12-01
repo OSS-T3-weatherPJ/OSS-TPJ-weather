@@ -6,16 +6,17 @@ import { describeWeather } from '../utils/weatherCode';
 const formatNumber = (value, suffix = '') =>
   value == null ? '-' : `${Math.round(value)}${suffix}`;
 
+// *-subtle / *-emphasis 색은 Bootstrap 5.3이 다크모드에서 알아서 바꿔 준다.
 function SourceBadge({ day }) {
   if (day.source === 'forecast') {
     return (
-      <span className='rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800 dark:bg-blue-900 dark:text-blue-100'>
+      <span className='badge rounded-pill bg-primary-subtle text-primary-emphasis'>
         예보
       </span>
     );
   }
   return (
-    <span className='rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-900 dark:text-amber-100'>
+    <span className='badge rounded-pill bg-warning-subtle text-warning-emphasis'>
       과거 {day.sampleYears}년 통계
     </span>
   );
@@ -23,9 +24,11 @@ function SourceBadge({ day }) {
 
 function Stat({ label, value }) {
   return (
-    <div className='rounded-lg bg-gray-50 p-3 dark:bg-gray-700'>
-      <dt className='text-sm text-gray-600 dark:text-gray-300'>{label}</dt>
-      <dd className='text-lg font-bold'>{value}</dd>
+    <div className='col'>
+      <div className='h-100 rounded-3 bg-body-tertiary p-2'>
+        <dt className='small fw-normal text-body-secondary'>{label}</dt>
+        <dd className='fs-5 fw-bold mb-0'>{value}</dd>
+      </div>
     </div>
   );
 }
@@ -40,39 +43,37 @@ export function DayWeatherCard({ place, day }) {
       : `${day.precipitationSum.toFixed(1)} mm`;
 
   return (
-    <article className='flex flex-col items-center gap-4 text-center'>
+    <article className='d-flex flex-column align-items-center gap-3 text-center'>
       <header>
-        <h2 className='text-2xl font-bold'>{place.name}</h2>
-        <p className='text-sm text-gray-600 dark:text-gray-300'>
+        <h2 className='fs-3 fw-bold mb-0'>{place.name}</h2>
+        <p className='small text-body-secondary mb-2'>
           {describePlace(place)}
         </p>
-        <p className='mt-2 flex items-center justify-center gap-2 font-semibold'>
+        <p className='fw-semibold d-flex align-items-center justify-content-center gap-2 mb-0'>
           {formatKoreanDate(day.date)}
           <SourceBadge day={day} />
         </p>
       </header>
 
-      <div className='flex items-center justify-center gap-2'>
-        <Icon className='text-8xl' aria-hidden='true' />
-        <div className='text-left'>
-          <p className='text-xl font-semibold'>
+      <div className='d-flex align-items-center justify-content-center gap-2'>
+        <Icon size='6rem' aria-hidden='true' />
+        <div className='text-start'>
+          <p className='fs-5 fw-semibold mb-0'>
             {isForecast || day.weatherCode == null ? label : `주로 ${label}`}
           </p>
-          <p className='text-3xl font-bold'>
+          <p className='fs-2 fw-bold mb-0'>
             {formatNumber(day.tempMax, '°')}
-            <span className='mx-1 text-gray-400'>/</span>
-            <span className='text-gray-500 dark:text-gray-300'>
+            <span className='mx-1 text-body-tertiary'>/</span>
+            <span className='text-body-secondary'>
               {formatNumber(day.tempMin, '°')}
             </span>
-            <span className='ml-1 text-lg'>{metrics.temperature}</span>
+            <span className='ms-1 fs-5'>{metrics.temperature}</span>
           </p>
-          <p className='text-xs text-gray-500 dark:text-gray-400'>
-            최고 / 최저 기온
-          </p>
+          <p className='small text-body-secondary mb-0'>최고 / 최저 기온</p>
         </div>
       </div>
 
-      <dl className='grid w-full max-w-md grid-cols-3 gap-2'>
+      <dl className='row row-cols-3 g-2 w-100 narrow mb-0'>
         <Stat
           label='비 올 확률'
           value={formatNumber(day.precipitationProbability, '%')}
@@ -88,7 +89,7 @@ export function DayWeatherCard({ place, day }) {
       </dl>
 
       {!isForecast && (
-        <p className='max-w-md text-sm text-gray-600 dark:text-gray-300'>
+        <p className='small text-body-secondary narrow mb-0'>
           아직 예보가 나오지 않은 날짜예요. 과거 {day.sampleYears}년 동안 같은
           날짜의 기록으로 계산한 예상치이며, 비 올 확률은 그중 1mm 이상 비나
           눈이 온 해의 비율이에요. 실제 예보는 여행 16일 전부터 확인할 수

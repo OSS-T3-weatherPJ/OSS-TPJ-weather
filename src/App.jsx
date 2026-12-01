@@ -13,11 +13,13 @@ function App() {
 
   return (
     <MetricsProvider>
-      <Header />
-      <main>
-        <TripWeather />
-      </main>
-      <Footer />
+      <div className='container app-container py-4'>
+        <Header />
+        <main>
+          <TripWeather />
+        </main>
+        <Footer />
+      </div>
     </MetricsProvider>
   );
 }

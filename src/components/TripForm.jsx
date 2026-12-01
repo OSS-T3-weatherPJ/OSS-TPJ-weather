@@ -3,10 +3,6 @@ import { MAX_DAYS_AHEAD } from '../constants';
 import { addDays, todayISO } from '../utils/date';
 import { trackEvent } from '../utils/analytics';
 import { LocationSearch } from './LocationSearch';
-import { INPUT_CLASS } from './styles';
-
-const LABEL_CLASS = 'mb-1 block text-left text-sm font-semibold';
-const ERROR_CLASS = 'mt-1 text-left text-sm text-red-700 dark:text-red-300';
 
 const PLACE_ERROR = '여행지를 입력한 뒤 목록에서 골라 주세요.';
 
@@ -81,14 +77,10 @@ export function TripForm({ onSubmit }) {
 
   return (
     // noValidate: 브라우저 말풍선 대신 직접 만든 안내 문구를 보여준다.
-    // 날짜 칸 너비를 고정해서 안내 문구가 나타나도 여행지 칸 너비가 바뀌지 않게 한다.
-    <form
-      noValidate
-      onSubmit={handleSubmit}
-      className='grid gap-4 sm:grid-cols-[1fr_11rem_auto] sm:items-start'
-    >
-      <div>
-        <label htmlFor='trip-location' className={LABEL_CLASS}>
+    // Bootstrap grid: 좁은 화면에서는 한 줄에 하나씩, sm 이상에서는 여행지 8칸 + 날짜 4칸.
+    <form noValidate onSubmit={handleSubmit} className='row g-3'>
+      <div className='col-12 col-sm-8'>
+        <label htmlFor='trip-location' className='form-label fw-semibold'>
           여행지
         </label>
         <LocationSearch
@@ -96,19 +88,21 @@ export function TripForm({ onSubmit }) {
           inputRef={placeRef}
           selectedPlace={place}
           onSelect={handlePlaceSelect}
+          className={errors.place ? 'is-invalid' : ''}
           required
           aria-invalid={!!errors.place}
           aria-describedby={errors.place ? 'trip-location-error' : undefined}
         />
+        {/* 입력창이 자동완성 상자 안에 있어서 d-block으로 직접 보이게 한다. */}
         {errors.place && (
-          <p id='trip-location-error' className={ERROR_CLASS}>
+          <div id='trip-location-error' className='invalid-feedback d-block'>
             {errors.place}
-          </p>
+          </div>
         )}
       </div>
 
-      <div>
-        <label htmlFor='trip-date' className={LABEL_CLASS}>
+      <div className='col-12 col-sm-4'>
+        <label htmlFor='trip-date' className='form-label fw-semibold'>
           날짜
         </label>
         <input
@@ -117,7 +111,7 @@ export function TripForm({ onSubmit }) {
           name='date'
           type='date'
           required
-          className={INPUT_CLASS}
+          className={`form-control ${errors.date ? 'is-invalid' : ''}`}
           min={today}
           max={maxDate}
           value={date}
@@ -126,19 +120,17 @@ export function TripForm({ onSubmit }) {
           aria-describedby={errors.date ? 'trip-date-error' : undefined}
         />
         {errors.date && (
-          <p id='trip-date-error' className={ERROR_CLASS}>
+          <div id='trip-date-error' className='invalid-feedback'>
             {errors.date}
-          </p>
+          </div>
         )}
       </div>
 
-      {/* sm:mt-6은 라벨 높이만큼 내려서 버튼을 입력창과 같은 줄에 맞춘다. */}
-      <button
-        type='submit'
-        className='rounded bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700 sm:mt-6'
-      >
-        날씨 확인
-      </button>
+      <div className='col-12 d-grid'>
+        <button type='submit' className='btn btn-primary fw-semibold'>
+          날씨 확인
+        </button>
+      </div>
     </form>
   );
 }

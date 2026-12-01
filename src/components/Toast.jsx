@@ -20,26 +20,26 @@ export function Toast({ message, type, duration }) {
 
   if (!isVisible) return null;
 
+  // Bootstrap의 alert. 닫기는 Bootstrap JS 대신 React state로 처리한다.
   return (
     <div
-      className={`p-2 m-2 rounded text-white shadow-lg transition-opacity duration-300 flex justify-between items-center ${typeStyles[type]}`}
+      role='alert'
+      className={`alert ${alertStyles[type] ?? 'alert-info'} alert-dismissible shadow-sm mb-0`}
     >
-      <span className='mr-4'>{message}</span>
+      {message}
       <button
         type='button'
         onClick={() => setIsVisible(false)}
-        className='bg-transparent hover:bg-white hover:text-black rounded-full p-1'
+        className='btn-close'
         aria-label='알림 닫기'
-      >
-        X
-      </button>
+      />
     </div>
   );
 }
 
-const typeStyles = {
-  success: 'bg-green-500',
-  error: 'bg-red-500',
-  info: 'bg-blue-500',
-  warning: 'bg-orange-500',
+const alertStyles = {
+  success: 'alert-success',
+  error: 'alert-danger',
+  info: 'alert-info',
+  warning: 'alert-warning',
 };

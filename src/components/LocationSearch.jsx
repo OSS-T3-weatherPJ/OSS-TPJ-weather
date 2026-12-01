@@ -1,7 +1,6 @@
 import { useId, useState } from 'react';
 import { usePlaceSearch } from '../hooks/usePlaceSearch';
 import { describePlace } from '../services/geocoding';
-import { INPUT_CLASS } from './styles';
 
 const formatPlace = (place) =>
   [place.name, describePlace(place)].filter(Boolean).join(', ');
@@ -11,6 +10,7 @@ const formatPlace = (place) =>
  * 사용자가 목록에서 장소를 고르면 onSelect(place), 다시 입력을 고치면 onSelect(null)을 부른다.
  *
  * inputRef: 폼이 입력창에 focus할 수 있게 연결하는 ref (함수 컴포넌트는 ref를 props로 받을 수 없어 이름을 바꿨다)
+ * className: form-control에 더할 클래스 (예: 검증 실패 시 'is-invalid')
  * inputProps: required, aria-invalid처럼 입력창에 그대로 붙일 속성
  */
 export function LocationSearch({
@@ -18,6 +18,7 @@ export function LocationSearch({
   inputRef,
   selectedPlace,
   onSelect,
+  className = '',
   ...inputProps
 }) {
   const [text, setText] = useState('');
@@ -75,7 +76,7 @@ export function LocationSearch({
   }
 
   return (
-    <div className='relative'>
+    <div className='position-relative'>
       <input
         {...inputProps}
         ref={inputRef}
@@ -92,7 +93,7 @@ export function LocationSearch({
         }
         autoComplete='off'
         placeholder='예: 경주, 제주시, 오사카'
-        className={INPUT_CLASS}
+        className={`form-control ${className}`}
         value={text}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
@@ -104,7 +105,7 @@ export function LocationSearch({
         id={listId}
         role='listbox'
         hidden={!showOptions}
-        className='absolute z-10 mt-1 max-h-72 w-full overflow-auto rounded border border-gray-200 bg-white text-left shadow-lg dark:border-gray-600 dark:bg-gray-700'
+        className='place-popup place-options list-group shadow'
       >
         {places.map((place, index) => (
           <li
@@ -112,17 +113,16 @@ export function LocationSearch({
             id={`${listId}-${index}`}
             role='option'
             aria-selected={index === activeIndex}
-            className={`cursor-pointer px-3 py-2 ${
-              index === activeIndex
-                ? 'bg-blue-100 dark:bg-gray-600'
-                : 'hover:bg-gray-100 dark:hover:bg-gray-600'
+            className={`list-group-item list-group-item-action ${
+              index === activeIndex ? 'active' : ''
             }`}
+            style={{ cursor: 'pointer' }}
             // 클릭이 끝나기 전에 입력창 blur로 목록이 닫히지 않게 한다.
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => choose(place)}
           >
-            <span className='block font-medium'>{place.name}</span>
-            <span className='block text-sm text-gray-500 dark:text-gray-300'>
+            <span className='d-block fw-medium'>{place.name}</span>
+            <span className='d-block small opacity-75'>
               {describePlace(place)}
             </span>
           </li>
@@ -131,7 +131,7 @@ export function LocationSearch({
 
       <p
         role='status'
-        className='absolute z-10 mt-1 w-full rounded border border-gray-200 bg-white px-3 py-2 text-left text-sm text-gray-600 shadow-lg empty:hidden dark:border-gray-600 dark:bg-gray-700 dark:text-gray-200'
+        className='place-popup place-status bg-body border rounded shadow-sm small text-body-secondary px-3 py-2 mb-0'
       >
         {status}
       </p>
