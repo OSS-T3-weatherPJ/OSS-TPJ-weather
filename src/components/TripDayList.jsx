@@ -6,7 +6,9 @@ import { describePlace } from '../services/geocoding';
 import { formatKoreanRange, formatMonthDay } from '../utils/date';
 import { formatNumber, formatPrecipitation } from '../utils/format';
 import { isRainyDay, summarizeRain } from '../utils/rain';
+import { isRainyTrip } from '../utils/recommend';
 import { describeWeather } from '../utils/weatherCode';
+import { AlternativePeriods } from './AlternativePeriods';
 import { Stat } from './DayWeatherCard';
 import { HourlyForecast } from './HourlyForecast';
 
@@ -48,7 +50,9 @@ function DayRow({ day, open, onToggle }) {
 
   return (
     // 비 오는 날은 줄 전체를 파란 배경(list-group-item-primary)으로 강조한다.
-    <li className={`list-group-item p-0 ${rainy ? 'list-group-item-primary' : ''}`}>
+    <li
+      className={`list-group-item p-0 ${rainy ? 'list-group-item-primary' : ''}`}
+    >
       <button
         type='button'
         className='day-row w-100 d-flex align-items-center gap-2 border-0 bg-transparent text-start px-3 py-2'
@@ -57,7 +61,9 @@ function DayRow({ day, open, onToggle }) {
         onClick={() => onToggle(day.date)}
       >
         <span className='day-row-date'>
-          <span className='d-block fw-semibold'>{formatMonthDay(day.date)}</span>
+          <span className='d-block fw-semibold'>
+            {formatMonthDay(day.date)}
+          </span>
           <span className='d-block small text-body-secondary'>
             {day.source === 'forecast' ? '예보' : '통계'}
           </span>
@@ -103,13 +109,16 @@ function DayRow({ day, open, onToggle }) {
 }
 
 /**
- * 여러 날 여행의 결과: 요약과 날짜별 한 줄 목록.
+ * 여러 날 여행의 결과: 요약, 비가 많을 때의 대체 기간 추천, 날짜별 한 줄 목록.
  * 펼친 날짜는 배열 state로 관리한다(수업 예제처럼 배열을 직접 바꾸지 않고 새 배열을 만든다).
  */
 export function TripDayList({ place, days }) {
   const { metrics } = useMetrics();
   const [openDates, setOpenDates] = useState([]);
   const { total, rainy, percent } = summarizeRain(days);
+  const startDate = days[0].date;
+  const endDate = days[days.length - 1].date;
+  const rainyTrip = isRainyTrip(rainy, total);
 
   const toggle = (date) => {
     setOpenDates((prev) =>
@@ -119,17 +128,34 @@ export function TripDayList({ place, days }) {
 
   return (
     <section className='card border-0 shadow-sm overflow-hidden'>
-      <div className='card-body p-4 text-center'>
-        <h2 className='fs-3 fw-bold mb-0'>{place.name}</h2>
-        <p className='small text-body-secondary mb-2'>{describePlace(place)}</p>
-        <p className='fw-semibold mb-3'>
-          {formatKoreanRange(days[0].date, days[days.length - 1].date)} ·{' '}
-          {total}일
-        </p>
-        <p className='rounded-3 bg-body-tertiary fs-5 p-2 mb-2'>
-          {total}일 중 비 오는 날 <strong>{rainy}일</strong> ({percent}%)
-        </p>
-        <p className='small text-body-secondary mb-0'>
+      <div className='card-body p-4 d-flex flex-column gap-3'>
+        <header className='text-center'>
+          <h2 className='fs-3 fw-bold mb-0'>{place.name}</h2>
+          <p className='small text-body-secondary mb-2'>
+            {describePlace(place)}
+          </p>
+          <p className='fw-semibold mb-0'>
+            {formatKoreanRange(startDate, endDate)} · {total}일
+          </p>
+        </header>
+        <div className='rounded-3 bg-body-tertiary p-2 text-center'>
+          <p className='fs-5 mb-0'>
+            {total}일 중 비 오는 날 <strong>{rainy}일</strong> ({percent}%)
+          </p>
+          {!rainyTrip && (
+            <p className='small text-body-secondary mb-0'>
+              비 걱정은 크지 않아요.
+            </p>
+          )}
+        </div>
+        {rainyTrip && (
+          <AlternativePeriods
+            place={place}
+            startDate={startDate}
+            endDate={endDate}
+          />
+        )}
+        <p className='small text-body-secondary text-center mb-0'>
           기온은 최고/최저(°{metrics.temperature})예요. 줄을 누르면 자세한
           날씨를 볼 수 있어요.
         </p>
