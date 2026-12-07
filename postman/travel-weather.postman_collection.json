@@ -1,0 +1,576 @@
+{
+  "info": {
+    "name": "여행 날씨 체크 - 외부 API",
+    "description": "여행 날씨 체크 앱이 쓰는 외부 API 4개(Open-Meteo 예보·과거 기록, Photon, Open-Meteo Geocoding)를 앱과 같은 파라미터로 호출하고, 앱이 쓰는 응답 필드를 검사한다.\n\n모든 요청에 공통으로 상태 코드, Content-Type(JSON), CORS 헤더(Access-Control-Allow-Origin)를 확인한다. 브라우저에서 바로 부르는 API라 CORS가 허용되어야 앱이 동작한다.\n\n실행: 저장소 루트에서 `npm run test:api` (Postman CLI의 `postman collection run postman/travel-weather.postman_collection.json`과 같다)\n(Postman 앱에서는 Import로 이 파일을 불러온다.)\n\n좌표와 과거 기록 날짜는 컬렉션 변수에서 바꿀 수 있다.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// 모든 요청에 공통으로 적용되는 검사",
+          "pm.test('응답이 JSON이다', () => {",
+          "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json');",
+          "  pm.expect(() => pm.response.json()).to.not.throw();",
+          "});",
+          "",
+          "pm.test('브라우저에서 호출할 수 있다 (CORS 허용)', () => {",
+          "  pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.equal('*');",
+          "});"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "app_origin",
+      "value": "http://localhost:5173",
+      "description": "앱 주소 (개발 서버)"
+    },
+    {
+      "key": "latitude",
+      "value": "35.8557",
+      "description": "경주시 위도 (앱 주소와 같은 소수점 4자리)"
+    },
+    {
+      "key": "longitude",
+      "value": "129.2249",
+      "description": "경주시 경도"
+    },
+    {
+      "key": "archive_date",
+      "value": "2025-12-06",
+      "description": "과거 기록을 볼 날짜 (지난 날짜)"
+    }
+  ],
+  "item": [
+    {
+      "name": "날씨 (Open-Meteo)",
+      "description": "여행 날짜의 날씨. 16일 안이면 예보를, 그보다 멀면 지난 10년 기록을 쓴다.",
+      "item": [
+        {
+          "name": "예보 (16일)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const DAYS = 16;",
+                  "const dailyKeys = pm.request.url.query.get('daily').split(',');",
+                  "const hourlyKeys = pm.request.url.query.get('hourly').split(',');",
+                  "",
+                  "pm.test('상태 코드 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('요청한 일별 항목이 모두 16일치 온다', () => {",
+                  "  pm.expect(body.daily.time).to.have.lengthOf(DAYS);",
+                  "  dailyKeys.forEach((key) => pm.expect(body.daily[key], key).to.have.lengthOf(DAYS));",
+                  "});",
+                  "",
+                  "pm.test('첫날이 여행지 시간대의 오늘이다 (timezone=auto)', () => {",
+                  "  const localToday = new Date(Date.now() + body.utc_offset_seconds * 1000)",
+                  "    .toISOString()",
+                  "    .slice(0, 10);",
+                  "  pm.expect(body.daily.time[0]).to.equal(localToday);",
+                  "});",
+                  "",
+                  "pm.test('시간별 항목이 매시간 온다 (16일 x 24시간)', () => {",
+                  "  pm.expect(body.hourly.time).to.have.lengthOf(DAYS * 24);",
+                  "  pm.expect(body.hourly.time[0]).to.equal(body.daily.time[0] + 'T00:00');",
+                  "  hourlyKeys.forEach((key) => pm.expect(body.hourly[key], key).to.have.lengthOf(DAYS * 24));",
+                  "});",
+                  "",
+                  "pm.test('단위가 °C와 m/s다', () => {",
+                  "  pm.expect(body.daily_units.temperature_2m_max).to.equal('°C');",
+                  "  pm.expect(body.daily_units.wind_speed_10m_max).to.equal('m/s');",
+                  "});",
+                  "",
+                  "pm.test('비 올 확률이 0~100% 사이다', () => {",
+                  "  body.daily.precipitation_probability_max",
+                  "    .filter((value) => value !== null)",
+                  "    .forEach((value) => pm.expect(value).to.be.within(0, 100));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "description": "오늘부터 16일 안의 날짜를 볼 때 앱이 보내는 요청 (src/services/weather.js의 fetchForecast). 일별 예보와 시간별 예보를 한 번에 받는다.",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}",
+                "description": "브라우저가 보내는 것과 같은 Origin. 응답의 CORS 헤더를 확인하려고 넣는다."
+              }
+            ],
+            "url": {
+              "raw": "https://api.open-meteo.com/v1/forecast?latitude={{latitude}}&longitude={{longitude}}&timezone=auto&forecast_days=16&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max&hourly=temperature_2m,weather_code,precipitation_probability&temperature_unit=celsius&wind_speed_unit=ms",
+              "protocol": "https",
+              "host": [
+                "api",
+                "open-meteo",
+                "com"
+              ],
+              "path": [
+                "v1",
+                "forecast"
+              ],
+              "query": [
+                {
+                  "key": "latitude",
+                  "value": "{{latitude}}",
+                  "description": "위도"
+                },
+                {
+                  "key": "longitude",
+                  "value": "{{longitude}}",
+                  "description": "경도"
+                },
+                {
+                  "key": "timezone",
+                  "value": "auto",
+                  "description": "여행지 시간대로 날짜를 나눈다"
+                },
+                {
+                  "key": "forecast_days",
+                  "value": "16",
+                  "description": "오늘 포함 16일 (최대값)"
+                },
+                {
+                  "key": "daily",
+                  "value": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max",
+                  "description": "일별 항목"
+                },
+                {
+                  "key": "hourly",
+                  "value": "temperature_2m,weather_code,precipitation_probability",
+                  "description": "시간별 항목 (앱은 3시간 간격만 보여준다)"
+                },
+                {
+                  "key": "temperature_unit",
+                  "value": "celsius",
+                  "description": "°F로 볼 때는 fahrenheit"
+                },
+                {
+                  "key": "wind_speed_unit",
+                  "value": "ms",
+                  "description": "°F로 볼 때는 mph"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "과거 기록 (하루)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const date = pm.variables.get('archive_date');",
+                  "const dailyKeys = pm.request.url.query.get('daily').split(',');",
+                  "",
+                  "pm.test('상태 코드 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('요청한 날짜의 기록 하나가 온다', () => {",
+                  "  pm.expect(body.daily.time).to.eql([date]);",
+                  "});",
+                  "",
+                  "pm.test('요청한 일별 항목이 모두 숫자로 온다', () => {",
+                  "  dailyKeys.forEach((key) => {",
+                  "    pm.expect(body.daily[key], key).to.have.lengthOf(1);",
+                  "    pm.expect(body.daily[key][0], key).to.be.a('number');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "description": "16일보다 먼 날짜를 볼 때 앱이 지난 10년 동안 한 해에 한 번씩 보내는 요청 (fetchClimate). 여기서는 그중 한 해만 보낸다. 날짜는 컬렉션 변수 archive_date로 바꿀 수 있다.",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}",
+                "description": "브라우저가 보내는 것과 같은 Origin. 응답의 CORS 헤더를 확인하려고 넣는다."
+              }
+            ],
+            "url": {
+              "raw": "https://archive-api.open-meteo.com/v1/archive?latitude={{latitude}}&longitude={{longitude}}&timezone=auto&start_date={{archive_date}}&end_date={{archive_date}}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max&temperature_unit=celsius&wind_speed_unit=ms",
+              "protocol": "https",
+              "host": [
+                "archive-api",
+                "open-meteo",
+                "com"
+              ],
+              "path": [
+                "v1",
+                "archive"
+              ],
+              "query": [
+                {
+                  "key": "latitude",
+                  "value": "{{latitude}}",
+                  "description": "위도"
+                },
+                {
+                  "key": "longitude",
+                  "value": "{{longitude}}",
+                  "description": "경도"
+                },
+                {
+                  "key": "timezone",
+                  "value": "auto",
+                  "description": "여행지 시간대로 날짜를 나눈다"
+                },
+                {
+                  "key": "start_date",
+                  "value": "{{archive_date}}",
+                  "description": "시작일 (YYYY-MM-DD)"
+                },
+                {
+                  "key": "end_date",
+                  "value": "{{archive_date}}",
+                  "description": "종료일. 하루만 볼 때는 시작일과 같다"
+                },
+                {
+                  "key": "daily",
+                  "value": "weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max",
+                  "description": "일별 항목 (과거 기록에는 비 올 확률이 없다)"
+                },
+                {
+                  "key": "temperature_unit",
+                  "value": "celsius",
+                  "description": "°F로 볼 때는 fahrenheit"
+                },
+                {
+                  "key": "wind_speed_unit",
+                  "value": "ms",
+                  "description": "°F로 볼 때는 mph"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "잘못된 좌표는 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 400', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('error와 reason으로 이유를 알려준다', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.error).to.equal(true);",
+                  "  pm.expect(body.reason).to.include('Latitude');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "description": "위도가 범위(-90~90)를 넘으면 어떻게 응답하는지 확인한다. 앱은 주소에 이런 좌표가 오면 요청을 보내기 전에 막는다 (src/utils/tripParams.js).",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}",
+                "description": "브라우저가 보내는 것과 같은 Origin. 응답의 CORS 헤더를 확인하려고 넣는다."
+              }
+            ],
+            "url": {
+              "raw": "https://api.open-meteo.com/v1/forecast?latitude=999&longitude={{longitude}}&daily=weather_code",
+              "protocol": "https",
+              "host": [
+                "api",
+                "open-meteo",
+                "com"
+              ],
+              "path": [
+                "v1",
+                "forecast"
+              ],
+              "query": [
+                {
+                  "key": "latitude",
+                  "value": "999",
+                  "description": "범위를 넘는 위도"
+                },
+                {
+                  "key": "longitude",
+                  "value": "{{longitude}}",
+                  "description": "경도"
+                },
+                {
+                  "key": "daily",
+                  "value": "weather_code",
+                  "description": "일별 항목"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "여행지 검색",
+      "description": "여행지 입력창의 자동완성. 두 서비스에 함께 보내고 결과를 합친다.",
+      "item": [
+        {
+          "name": "Photon: 경주",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('상태 코드 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('GeoJSON FeatureCollection으로 결과가 온다', () => {",
+                  "  pm.expect(body.type).to.equal('FeatureCollection');",
+                  "  pm.expect(body.features).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "",
+                  "pm.test('모든 결과가 장소이고 좌표는 [경도, 위도] 순서다', () => {",
+                  "  body.features.forEach((feature) => {",
+                  "    pm.expect(feature.properties.osm_key).to.equal('place');",
+                  "    const [longitude, latitude] = feature.geometry.coordinates;",
+                  "    pm.expect(longitude).to.be.within(-180, 180);",
+                  "    pm.expect(latitude).to.be.within(-90, 90);",
+                  "  });",
+                  "});",
+                  "",
+                  "pm.test('경주시가 한국어 이름과 지역으로 나온다', () => {",
+                  "  const city = body.features.find((feature) => feature.properties.osm_value === 'city');",
+                  "  pm.expect(city, '도시 결과').to.exist;",
+                  "  pm.expect(city.properties.name).to.equal('경주시');",
+                  "  pm.expect(city.properties.state).to.equal('경상북도');",
+                  "  pm.expect(city.properties.countrycode).to.equal('KR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "description": "여행지 입력창에 글자를 치면 앱이 보내는 요청 (src/services/geocoding.js의 searchPhoton). 국내 지명을 한국어로 잘 찾는다.",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}",
+                "description": "브라우저가 보내는 것과 같은 Origin. 응답의 CORS 헤더를 확인하려고 넣는다."
+              }
+            ],
+            "url": {
+              "raw": "https://photon.komoot.io/api/?q=경주&limit=10&osm_tag=place&lang=default",
+              "protocol": "https",
+              "host": [
+                "photon",
+                "komoot",
+                "io"
+              ],
+              "path": [
+                "api",
+                ""
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "경주",
+                  "description": "검색어"
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "최대 결과 수"
+                },
+                {
+                  "key": "osm_tag",
+                  "value": "place",
+                  "description": "도시·마을 같은 장소만"
+                },
+                {
+                  "key": "lang",
+                  "value": "default",
+                  "description": "현지 이름(한국어). 없으면 브라우저 언어 때문에 영어 이름이 온다"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Open-Meteo Geocoding: 오사카",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const FIELDS = ['id', 'name', 'latitude', 'longitude', 'country_code', 'feature_code'];",
+                  "",
+                  "pm.test('상태 코드 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('앱이 쓰는 필드가 모든 결과에 있다', () => {",
+                  "  pm.expect(body.results).to.be.an('array').that.is.not.empty;",
+                  "  body.results.forEach((result) => {",
+                  "    FIELDS.forEach((field) => pm.expect(result, field).to.have.property(field));",
+                  "  });",
+                  "});",
+                  "",
+                  "pm.test('오사카 시가 한국어 이름으로 나온다', () => {",
+                  "  const osaka = body.results.find(",
+                  "    (result) => result.country_code === 'JP' && result.feature_code === 'PPLA',",
+                  "  );",
+                  "  pm.expect(osaka, '오사카 시').to.exist;",
+                  "  pm.expect(osaka.name).to.equal('오사카 시');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "description": "Photon과 함께 보내는 요청 (searchOpenMeteo). 해외 지명을 한국어 이름으로 찾는다.",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}",
+                "description": "브라우저가 보내는 것과 같은 Origin. 응답의 CORS 헤더를 확인하려고 넣는다."
+              }
+            ],
+            "url": {
+              "raw": "https://geocoding-api.open-meteo.com/v1/search?name=오사카&count=10&language=ko&format=json",
+              "protocol": "https",
+              "host": [
+                "geocoding-api",
+                "open-meteo",
+                "com"
+              ],
+              "path": [
+                "v1",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "오사카",
+                  "description": "검색어"
+                },
+                {
+                  "key": "count",
+                  "value": "10",
+                  "description": "최대 결과 수"
+                },
+                {
+                  "key": "language",
+                  "value": "ko",
+                  "description": "이름을 한국어로"
+                },
+                {
+                  "key": "format",
+                  "value": "json",
+                  "description": "응답 형식"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Open-Meteo Geocoding: 결과 없음",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('상태 코드 200', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('results 키가 빠져서 온다', () => {",
+                  "  pm.expect(pm.response.json()).to.not.have.property('results');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "description": "찾는 장소가 없을 때의 응답. results 키가 빈 배열이 아니라 아예 빠져서 오기 때문에 앱은 data.results ?? []로 처리한다.",
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{app_origin}}",
+                "description": "브라우저가 보내는 것과 같은 Origin. 응답의 CORS 헤더를 확인하려고 넣는다."
+              }
+            ],
+            "url": {
+              "raw": "https://geocoding-api.open-meteo.com/v1/search?name=qqzzxxvv&count=10&language=ko&format=json",
+              "protocol": "https",
+              "host": [
+                "geocoding-api",
+                "open-meteo",
+                "com"
+              ],
+              "path": [
+                "v1",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "qqzzxxvv",
+                  "description": "없는 지명"
+                },
+                {
+                  "key": "count",
+                  "value": "10",
+                  "description": "최대 결과 수"
+                },
+                {
+                  "key": "language",
+                  "value": "ko",
+                  "description": "이름을 한국어로"
+                },
+                {
+                  "key": "format",
+                  "value": "json",
+                  "description": "응답 형식"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}

@@ -8,7 +8,8 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:api": "postman collection run postman/travel-weather.postman_collection.json"
   },
   "dependencies": {
     "axios": "^1.7.7",
