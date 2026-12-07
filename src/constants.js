@@ -17,3 +17,12 @@ export const MAX_DAYS_AHEAD = 365;
 
 /** 한 번에 볼 수 있는 가장 긴 여행 기간(일) */
 export const MAX_TRIP_DAYS = 30;
+
+/** 여행 기간 중 비 오는 날이 이 비율(%) 이상이면 대체 기간을 추천한다 */
+export const RAINY_TRIP_PERCENT = 30;
+
+/** 대체 기간을 찾는 범위: 여행 기간 앞뒤로 며칠까지 */
+export const RECOMMEND_RANGE_DAYS = 14;
+
+/** 추천하는 대체 기간 수 */
+export const RECOMMEND_COUNT = 3;

@@ -8,12 +8,20 @@ export function isRainyDay(day) {
   return (day.precipitationProbability ?? 0) >= RAINY_PROBABILITY_THRESHOLD;
 }
 
+/** total일 중 rainy일의 비율(%)을 반올림한 값. 화면에 보이는 비율과 추천 판단에 같이 쓴다. */
+export function rainyPercent(rainy, total) {
+  return total ? Math.round((rainy / total) * 100) : 0;
+}
+
 /**
  * 여행 기간의 비 오는 날 수와 비율.
  * @returns {{ total: number, rainy: number, percent: number }} percent는 반올림한 %
  */
 export function summarizeRain(days) {
   const rainy = days.filter(isRainyDay).length;
-  const percent = days.length ? Math.round((rainy / days.length) * 100) : 0;
-  return { total: days.length, rainy, percent };
+  return {
+    total: days.length,
+    rainy,
+    percent: rainyPercent(rainy, days.length),
+  };
 }
