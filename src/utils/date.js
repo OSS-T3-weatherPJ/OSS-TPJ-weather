@@ -19,6 +19,15 @@ function fromUTCDate(date) {
   return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
 }
 
+/** 'YYYY-MM-DD' 형식이면서 달력에 있는 날짜인지 (2026-02-30은 false) */
+export function isISODate(value) {
+  return (
+    typeof value === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    fromUTCDate(toUTCDate(value)) === value
+  );
+}
+
 /** 사용자 기기 시간 기준 오늘 날짜 */
 export function todayISO(now = new Date()) {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;

@@ -1,6 +1,47 @@
-#root {
-  width: 100%;
+/* Bootstrap에 없는 스타일만 둔다. 다크모드는 <html data-bs-theme="dark">로 바꾼다. */
+
+body {
+  min-height: 100vh;
+  /* 한국어가 단어 중간에서 줄바꿈되지 않도록 한다. */
+  word-break: keep-all;
+  background: linear-gradient(to bottom, #7dd3fc, #3b82f6);
+}
+
+[data-bs-theme='dark'] body {
+  background: linear-gradient(to bottom, #1e293b, #020617);
+}
+
+/* .container의 기본 최대 너비보다 좁게 써서 읽기 쉬운 폭을 유지한다. */
+.app-container {
   max-width: 48rem;
-  margin: 0 auto;
-  padding: 2rem 1rem;
+}
+
+/* 날씨 카드의 수치 칸처럼 가운데에 좁게 놓을 영역 */
+.narrow {
+  max-width: 28rem;
+}
+
+/* 여행지 자동완성 목록과 상태 안내: 입력창 바로 아래에 겹쳐 띄운다. */
+.place-popup {
+  position: absolute;
+  top: 100%;
+  z-index: 10;
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.place-options {
+  max-height: 18rem;
+  overflow-y: auto;
+}
+
+.place-status:empty {
+  display: none;
+}
+
+/* 지금 보고 있는 페이지의 메뉴에 밑줄을 긋는다. active 클래스는 NavLink가 붙여 준다. */
+.navbar-nav .nav-link.active {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.4rem;
 }
