@@ -74,3 +74,23 @@ export function formatKoreanDate(iso) {
   const { year, month, day } = parseISODate(iso);
   return `${year}년 ${month}월 ${day}일 (${weekdayOf(iso)})`;
 }
+
+/** 목록 한 줄에 쓰는 짧은 날짜: '12/5(토)' */
+export function formatMonthDay(iso) {
+  const { month, day } = parseISODate(iso);
+  return `${month}/${day}(${weekdayOf(iso)})`;
+}
+
+/**
+ * 여행 기간: '2026년 12월 5일 (토) ~ 12월 9일 (수)'.
+ * 해가 바뀌면 끝 날짜에도 연도를 붙인다.
+ */
+export function formatKoreanRange(start, end) {
+  if (start === end) return formatKoreanDate(start);
+  const { year, month, day } = parseISODate(end);
+  const endText =
+    year === parseISODate(start).year
+      ? `${month}월 ${day}일 (${weekdayOf(end)})`
+      : formatKoreanDate(end);
+  return `${formatKoreanDate(start)} ~ ${endText}`;
+}

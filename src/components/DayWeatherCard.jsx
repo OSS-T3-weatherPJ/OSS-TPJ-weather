@@ -1,10 +1,8 @@
 import { useMetrics } from '../hooks/useMetrics';
 import { describePlace } from '../services/geocoding';
 import { formatKoreanDate } from '../utils/date';
+import { formatNumber, formatPrecipitation } from '../utils/format';
 import { describeWeather } from '../utils/weatherCode';
-
-const formatNumber = (value, suffix = '') =>
-  value == null ? '-' : `${Math.round(value)}${suffix}`;
 
 // *-subtle / *-emphasis 색은 Bootstrap 5.3이 다크모드에서 알아서 바꿔 준다.
 function SourceBadge({ day }) {
@@ -22,7 +20,8 @@ function SourceBadge({ day }) {
   );
 }
 
-function Stat({ label, value }) {
+/** 이름표와 값이 있는 작은 상자. 날짜별 목록의 상세에서도 쓴다. */
+export function Stat({ label, value }) {
   return (
     <div className='col'>
       <div className='h-100 rounded-3 bg-body-tertiary p-2'>
@@ -37,10 +36,6 @@ export function DayWeatherCard({ place, day }) {
   const { metrics } = useMetrics();
   const { label, Icon } = describeWeather(day.weatherCode);
   const isForecast = day.source === 'forecast';
-  const precipitationSum =
-    day.precipitationSum == null
-      ? '-'
-      : `${day.precipitationSum.toFixed(1)} mm`;
 
   return (
     <article className='d-flex flex-column align-items-center gap-3 text-center'>
@@ -80,7 +75,7 @@ export function DayWeatherCard({ place, day }) {
         />
         <Stat
           label={isForecast ? '강수량' : '평균 강수량'}
-          value={precipitationSum}
+          value={formatPrecipitation(day.precipitationSum)}
         />
         <Stat
           label='최대 풍속'

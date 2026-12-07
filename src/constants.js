@@ -14,3 +14,6 @@ export const RAINY_PROBABILITY_THRESHOLD = 50;
 
 /** 날짜 입력에서 고를 수 있는 가장 먼 날 (오늘부터 며칠 뒤) */
 export const MAX_DAYS_AHEAD = 365;
+
+/** 한 번에 볼 수 있는 가장 긴 여행 기간(일) */
+export const MAX_TRIP_DAYS = 30;

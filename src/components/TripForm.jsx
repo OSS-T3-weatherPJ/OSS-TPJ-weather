@@ -1,46 +1,84 @@
 import { useRef, useState } from 'react';
-import { MAX_DAYS_AHEAD } from '../constants';
-import { addDays, todayISO } from '../utils/date';
+import { MAX_DAYS_AHEAD, MAX_TRIP_DAYS } from '../constants';
+import { addDays, diffDays, todayISO } from '../utils/date';
 import { trackEvent } from '../utils/analytics';
 import { LocationSearch } from './LocationSearch';
 
 const PLACE_ERROR = '여행지를 입력한 뒤 목록에서 골라 주세요.';
+const FAR_DATE_ERROR = `오늘부터 ${MAX_DAYS_AHEAD}일 안의 날짜를 골라 주세요.`;
 
-/** 날짜 입력창의 validity(브라우저 기본 검증 결과)를 안내 문구로 바꾼다. */
-function dateError(validity) {
+/**
+ * 날짜 입력창의 validity(브라우저 기본 검증 결과)를 안내 문구로 바꾼다.
+ * messages: 칸마다 다른 안내 { missing, underflow, overflow }
+ */
+function dateError(validity, messages) {
   if (validity.badInput) return '날짜를 끝까지 입력해 주세요.';
-  if (validity.valueMissing) return '날짜를 골라 주세요.';
-  if (validity.rangeUnderflow) return '오늘이나 그 이후 날짜를 골라 주세요.';
-  if (validity.rangeOverflow) {
-    return `오늘부터 ${MAX_DAYS_AHEAD}일 안의 날짜를 골라 주세요.`;
-  }
+  if (validity.valueMissing) return messages.missing;
+  if (validity.rangeUnderflow) return messages.underflow;
+  if (validity.rangeOverflow) return messages.overflow;
   return '날짜를 다시 확인해 주세요.';
 }
 
+/** 종료일이 시작일부터 MAX_TRIP_DAYS일 안에 있는지 */
+function fitsTrip(startDate, endDate) {
+  return (
+    !!endDate &&
+    endDate >= startDate &&
+    diffDays(startDate, endDate) < MAX_TRIP_DAYS
+  );
+}
+
 /**
- * 여행지와 날짜를 입력받아 onSubmit({ place, startDate, endDate })를 부른다.
+ * 여행지와 기간을 입력받아 onSubmit({ place, startDate, endDate })를 부른다.
  *
  * 수업 예제처럼 입력값을 inputs 객체 하나로 관리한다.
  * 버튼은 항상 누를 수 있고, 제출할 때 검사해서 틀린 칸 아래에 안내를 띄우고 그 칸에 focus한다.
- * initialPlace, initialDate: 결과 페이지에서 주소의 여행 정보로 폼을 미리 채울 때 쓴다.
+ * initialPlace, initialStartDate, initialEndDate: 결과 페이지에서 주소의 여행 정보로 폼을 미리 채울 때 쓴다.
  */
-export function TripForm({ initialPlace = null, initialDate = '', onSubmit }) {
+export function TripForm({
+  initialPlace = null,
+  initialStartDate = '',
+  initialEndDate = '',
+  onSubmit,
+}) {
   const [inputs, setInputs] = useState({
     place: initialPlace,
-    date: initialDate,
+    startDate: initialStartDate,
+    endDate: initialEndDate,
   });
-  const [errors, setErrors] = useState({ place: '', date: '' });
+  const [errors, setErrors] = useState({
+    place: '',
+    startDate: '',
+    endDate: '',
+  });
   const placeRef = useRef(null);
-  const dateRef = useRef(null);
-  const { place, date } = inputs;
+  const startRef = useRef(null);
+  const endRef = useRef(null);
+  const { place, startDate, endDate } = inputs;
 
   const today = todayISO();
   const maxDate = addDays(today, MAX_DAYS_AHEAD);
+  // 종료일 칸은 시작일부터 MAX_TRIP_DAYS일 안, 그리고 오늘부터 MAX_DAYS_AHEAD일 안에서 고른다.
+  const tripLastDate = startDate
+    ? addDays(startDate, MAX_TRIP_DAYS - 1)
+    : maxDate;
+  const endMax = tripLastDate < maxDate ? tripLastDate : maxDate;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setInputs((values) => ({ ...values, [name]: value }));
-    setErrors((prev) => ({ ...prev, [name]: '' }));
+    setInputs((values) => {
+      const next = { ...values, [name]: value };
+      // 시작일을 바꿨는데 종료일이 비었거나 기간에 맞지 않으면 종료일을 시작일로 맞춘다.
+      if (name === 'startDate' && value && !fitsTrip(value, values.endDate)) {
+        next.endDate = value;
+      }
+      return next;
+    });
+    setErrors((prev) =>
+      name === 'startDate'
+        ? { ...prev, startDate: '', endDate: '' }
+        : { ...prev, [name]: '' },
+    );
   };
 
   // 여행지는 글자가 아니라 목록에서 고른 장소 객체라서 LocationSearch가 따로 알려준다.
@@ -54,36 +92,60 @@ export function TripForm({ initialPlace = null, initialDate = '', onSubmit }) {
 
     // 여행지 칸은 글자가 있어도 목록에서 고르지 않았으면 틀린 것이라 place로 검사한다.
     // 날짜 칸은 required·min·max 속성을 브라우저가 checkValidity()로 검사한다.
+    const startInput = startRef.current;
+    const endInput = endRef.current;
     const nextErrors = {
       place: place ? '' : PLACE_ERROR,
-      date: dateRef.current.checkValidity()
+      startDate: startInput.checkValidity()
         ? ''
-        : dateError(dateRef.current.validity),
+        : dateError(startInput.validity, {
+            missing: '시작일을 골라 주세요.',
+            underflow: '오늘이나 그 이후 날짜를 골라 주세요.',
+            overflow: FAR_DATE_ERROR,
+          }),
+      endDate: endInput.checkValidity()
+        ? ''
+        : dateError(endInput.validity, {
+            missing: '종료일을 골라 주세요.',
+            underflow: startDate
+              ? '시작일이나 그 이후 날짜를 골라 주세요.'
+              : '오늘이나 그 이후 날짜를 골라 주세요.',
+            overflow:
+              endMax === tripLastDate
+                ? `여행 기간은 최대 ${MAX_TRIP_DAYS}일이에요. 시작일부터 ${MAX_TRIP_DAYS}일 안의 날짜를 골라 주세요.`
+                : FAR_DATE_ERROR,
+          }),
     };
     setErrors(nextErrors);
 
+    // 틀린 칸이 여러 개면 화면 위쪽 칸부터 focus한다.
     if (nextErrors.place) {
       placeRef.current.focus();
       return;
     }
-    if (nextErrors.date) {
-      dateRef.current.focus();
+    if (nextErrors.startDate) {
+      startInput.focus();
+      return;
+    }
+    if (nextErrors.endDate) {
+      endInput.focus();
       return;
     }
 
-    onSubmit({ place, startDate: date, endDate: date });
+    onSubmit({ place, startDate, endDate });
     trackEvent({
       category: 'Trip Search',
       action: 'Search',
       label: place.name,
+      value: diffDays(startDate, endDate) + 1,
     });
   };
 
   return (
     // noValidate: 브라우저 말풍선 대신 직접 만든 안내 문구를 보여준다.
-    // Bootstrap grid: 좁은 화면에서는 한 줄에 하나씩, sm 이상에서는 여행지 8칸 + 날짜 4칸.
+    // Bootstrap grid: 좁은 화면에서는 여행지 한 줄 + 날짜 두 칸, md 이상에서는 한 줄(6 + 3 + 3칸).
     <form noValidate onSubmit={handleSubmit} className='row g-3'>
-      <div className='col-12 col-sm-8'>
+      <div className='col-12 col-md-6'>
         <label htmlFor='trip-location' className='form-label fw-semibold'>
           여행지
         </label>
@@ -105,27 +167,56 @@ export function TripForm({ initialPlace = null, initialDate = '', onSubmit }) {
         )}
       </div>
 
-      <div className='col-12 col-sm-4'>
-        <label htmlFor='trip-date' className='form-label fw-semibold'>
-          날짜
+      <div className='col-6 col-md-3'>
+        <label htmlFor='trip-start' className='form-label fw-semibold'>
+          시작일
         </label>
         <input
-          ref={dateRef}
-          id='trip-date'
-          name='date'
+          ref={startRef}
+          id='trip-start'
+          name='startDate'
           type='date'
           required
-          className={`form-control ${errors.date ? 'is-invalid' : ''}`}
+          className={`form-control ${errors.startDate ? 'is-invalid' : ''}`}
           min={today}
           max={maxDate}
-          value={date}
+          value={startDate}
           onChange={handleChange}
-          aria-invalid={!!errors.date}
-          aria-describedby={errors.date ? 'trip-date-error' : undefined}
+          aria-invalid={!!errors.startDate}
+          aria-describedby={errors.startDate ? 'trip-start-error' : undefined}
         />
-        {errors.date && (
-          <div id='trip-date-error' className='invalid-feedback'>
-            {errors.date}
+        {errors.startDate && (
+          <div id='trip-start-error' className='invalid-feedback'>
+            {errors.startDate}
+          </div>
+        )}
+      </div>
+
+      <div className='col-6 col-md-3'>
+        <label htmlFor='trip-end' className='form-label fw-semibold'>
+          종료일
+        </label>
+        <input
+          ref={endRef}
+          id='trip-end'
+          name='endDate'
+          type='date'
+          required
+          className={`form-control ${errors.endDate ? 'is-invalid' : ''}`}
+          min={startDate || today}
+          max={endMax}
+          value={endDate}
+          onChange={handleChange}
+          aria-invalid={!!errors.endDate}
+          aria-describedby={errors.endDate ? 'trip-end-error' : 'trip-end-help'}
+        />
+        {errors.endDate ? (
+          <div id='trip-end-error' className='invalid-feedback'>
+            {errors.endDate}
+          </div>
+        ) : (
+          <div id='trip-end-help' className='form-text'>
+            하루 여행은 시작일과 같게
           </div>
         )}
       </div>

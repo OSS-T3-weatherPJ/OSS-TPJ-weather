@@ -45,3 +45,37 @@ body {
   text-decoration-thickness: 2px;
   text-underline-offset: 0.4rem;
 }
+
+/* 날짜별 한 줄 목록 (TripDayList). 열 너비를 고정해서 줄마다 기온과 비 올 확률이 세로로 맞춰진다. */
+.day-row {
+  color: inherit;
+}
+
+.day-row:hover {
+  background-color: rgba(var(--bs-emphasis-color-rgb), 0.04);
+}
+
+.day-row-date {
+  flex-shrink: 0;
+  width: 4.5rem;
+}
+
+.day-row-temp {
+  flex-shrink: 0;
+  min-width: 4.25rem;
+  text-align: end;
+}
+
+.day-row-rain {
+  flex-shrink: 0;
+  min-width: 5.25rem;
+  text-align: end;
+}
+
+.day-row-chevron {
+  transition: transform 0.2s;
+}
+
+.day-row-chevron.open {
+  transform: rotate(180deg);
+}

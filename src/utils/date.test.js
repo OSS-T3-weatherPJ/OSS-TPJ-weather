@@ -4,6 +4,8 @@ import {
   diffDays,
   eachDay,
   formatKoreanDate,
+  formatKoreanRange,
+  formatMonthDay,
   isISODate,
   isLeapYear,
   shiftYears,
@@ -84,5 +86,32 @@ describe('todayISO', () => {
 describe('formatKoreanDate', () => {
   it('요일을 포함한 한국어 날짜로 표시한다', () => {
     expect(formatKoreanDate('2026-12-05')).toBe('2026년 12월 5일 (토)');
+  });
+});
+
+describe('formatMonthDay', () => {
+  it('월/일(요일)로 짧게 표시한다', () => {
+    expect(formatMonthDay('2026-12-05')).toBe('12/5(토)');
+    expect(formatMonthDay('2027-01-01')).toBe('1/1(금)');
+  });
+});
+
+describe('formatKoreanRange', () => {
+  it('같은 해면 끝 날짜의 연도를 생략한다', () => {
+    expect(formatKoreanRange('2026-12-05', '2026-12-09')).toBe(
+      '2026년 12월 5일 (토) ~ 12월 9일 (수)',
+    );
+  });
+
+  it('해가 바뀌면 끝 날짜에도 연도를 붙인다', () => {
+    expect(formatKoreanRange('2026-12-30', '2027-01-02')).toBe(
+      '2026년 12월 30일 (수) ~ 2027년 1월 2일 (토)',
+    );
+  });
+
+  it('하루면 날짜 하나만 표시한다', () => {
+    expect(formatKoreanRange('2026-12-05', '2026-12-05')).toBe(
+      '2026년 12월 5일 (토)',
+    );
   });
 });

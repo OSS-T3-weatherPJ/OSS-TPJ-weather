@@ -3,6 +3,7 @@ import {
   APP_NAME,
   CLIMATE_YEARS,
   MAX_DAYS_AHEAD,
+  MAX_TRIP_DAYS,
   RAIN_MM_THRESHOLD,
   RAINY_PROBABILITY_THRESHOLD,
   REPO_URL,
@@ -19,8 +20,9 @@ export function AboutPage() {
       <div className='card-body p-4'>
         <h2 className='fs-3 fw-bold mb-3'>{APP_NAME} 소개</h2>
         <p>
-          여행지와 날짜를 입력하면 그날의 날씨를 미리 알려주는 서비스예요.
-          오늘부터 {MAX_DAYS_AHEAD}일 안의 날짜를 볼 수 있어요.
+          여행지와 기간을 입력하면 날짜별 날씨를 미리 알려주는 서비스예요.
+          오늘부터 {MAX_DAYS_AHEAD}일 안에서 한 번에 최대 {MAX_TRIP_DAYS}일까지
+          볼 수 있어요.
         </p>
 
         <h3 className='fs-5 fw-bold mt-4'>날씨를 구하는 방법</h3>
