@@ -4,6 +4,7 @@ import {
   diffDays,
   eachDay,
   formatKoreanDate,
+  isISODate,
   isLeapYear,
   shiftYears,
   todayISO,
@@ -58,6 +59,19 @@ describe('isLeapYear', () => {
     expect(isLeapYear(2026)).toBe(false);
     expect(isLeapYear(2100)).toBe(false);
     expect(isLeapYear(2000)).toBe(true);
+  });
+});
+
+describe('isISODate', () => {
+  it('YYYY-MM-DD 형식의 실제 날짜만 true다', () => {
+    expect(isISODate('2026-12-05')).toBe(true);
+    expect(isISODate('2028-02-29')).toBe(true);
+    expect(isISODate('2026-02-29')).toBe(false);
+    expect(isISODate('2026-13-01')).toBe(false);
+    expect(isISODate('2026-1-5')).toBe(false);
+    expect(isISODate('abc')).toBe(false);
+    expect(isISODate('')).toBe(false);
+    expect(isISODate(null)).toBe(false);
   });
 });
 

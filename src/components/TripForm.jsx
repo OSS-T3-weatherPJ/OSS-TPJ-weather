@@ -22,9 +22,13 @@ function dateError(validity) {
  *
  * 수업 예제처럼 입력값을 inputs 객체 하나로 관리한다.
  * 버튼은 항상 누를 수 있고, 제출할 때 검사해서 틀린 칸 아래에 안내를 띄우고 그 칸에 focus한다.
+ * initialPlace, initialDate: 결과 페이지에서 주소의 여행 정보로 폼을 미리 채울 때 쓴다.
  */
-export function TripForm({ onSubmit }) {
-  const [inputs, setInputs] = useState({ place: null, date: '' });
+export function TripForm({ initialPlace = null, initialDate = '', onSubmit }) {
+  const [inputs, setInputs] = useState({
+    place: initialPlace,
+    date: initialDate,
+  });
   const [errors, setErrors] = useState({ place: '', date: '' });
   const placeRef = useRef(null);
   const dateRef = useRef(null);

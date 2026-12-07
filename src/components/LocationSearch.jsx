@@ -21,7 +21,10 @@ export function LocationSearch({
   className = '',
   ...inputProps
 }) {
-  const [text, setText] = useState('');
+  // 처음부터 장소가 정해져 있으면(결과 페이지) 그 장소 이름으로 입력창을 채운다.
+  const [text, setText] = useState(() =>
+    selectedPlace ? formatPlace(selectedPlace) : '',
+  );
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const listId = useId();

@@ -38,3 +38,10 @@ body {
 .place-status:empty {
   display: none;
 }
+
+/* 지금 보고 있는 페이지의 메뉴에 밑줄을 긋는다. active 클래스는 NavLink가 붙여 준다. */
+.navbar-nav .nav-link.active {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.4rem;
+}

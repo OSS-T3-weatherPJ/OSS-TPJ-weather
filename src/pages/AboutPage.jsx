@@ -1,0 +1,114 @@
+import { Link } from 'react-router-dom';
+import {
+  APP_NAME,
+  CLIMATE_YEARS,
+  MAX_DAYS_AHEAD,
+  RAIN_MM_THRESHOLD,
+  RAINY_PROBABILITY_THRESHOLD,
+  REPO_URL,
+} from '../constants';
+import { FORECAST_DAYS } from '../services/weather';
+
+const ORIGINAL_REPO_URL = 'https://github.com/DzmitryUr/weather-app-react';
+
+// 숫자는 constants.js에서 가져와서 기준을 바꾸면 이 설명도 함께 바뀐다.
+/** 서비스 소개(/about): 날씨를 구하는 방법과 데이터 출처 */
+export function AboutPage() {
+  return (
+    <article className='card border-0 shadow-sm'>
+      <div className='card-body p-4'>
+        <h2 className='fs-3 fw-bold mb-3'>{APP_NAME} 소개</h2>
+        <p>
+          여행지와 날짜를 입력하면 그날의 날씨를 미리 알려주는 서비스예요.
+          오늘부터 {MAX_DAYS_AHEAD}일 안의 날짜를 볼 수 있어요.
+        </p>
+
+        <h3 className='fs-5 fw-bold mt-4'>날씨를 구하는 방법</h3>
+        <dl className='mb-0'>
+          <dt>
+            예보{' '}
+            <span className='badge rounded-pill bg-primary-subtle text-primary-emphasis'>
+              오늘부터 {FORECAST_DAYS}일
+            </span>
+          </dt>
+          <dd>
+            Open-Meteo의 일별 예보를 그대로 보여줘요. 비 올 확률은 그날
+            시간별 강수 확률 중 가장 높은 값이에요. 3시간 간격 날씨도 함께
+            보여줘요.
+          </dd>
+
+          <dt>
+            과거 {CLIMATE_YEARS}년 통계{' '}
+            <span className='badge rounded-pill bg-warning-subtle text-warning-emphasis'>
+              그보다 먼 날짜
+            </span>
+          </dt>
+          <dd>
+            아직 예보가 없는 날짜는 지난 {CLIMATE_YEARS}년 동안 같은 날짜의
+            기록으로 예상해요.
+            <ul className='mt-1'>
+              <li>
+                비 올 확률: {CLIMATE_YEARS}년 중 {RAIN_MM_THRESHOLD}mm 이상
+                비나 눈이 온 해의 비율 (예: 4년이면 40%)
+              </li>
+              <li>최고·최저 기온, 강수량, 풍속: {CLIMATE_YEARS}년 평균</li>
+              <li>날씨: 그해들에서 가장 자주 나타난 날씨</li>
+              <li>2월 29일은 평년에 2월 28일 기록을 써요.</li>
+            </ul>
+          </dd>
+
+          <dt>비 오는 날</dt>
+          <dd>비 올 확률이 {RAINY_PROBABILITY_THRESHOLD}% 이상인 날이에요.</dd>
+        </dl>
+
+        <h3 className='fs-5 fw-bold mt-4'>여행지 검색</h3>
+        <p>
+          국내 지명을 잘 찾는 Photon과 해외 지명을 한국어로 찾는 Open-Meteo
+          Geocoding을 함께 검색해서, 같은 곳은 하나로 합쳐 보여줘요.
+        </p>
+
+        <h3 className='fs-5 fw-bold mt-4'>데이터 출처</h3>
+        <ul>
+          <li>
+            날씨:{' '}
+            <a href='https://open-meteo.com/' target='_blank' rel='noreferrer'>
+              Open-Meteo
+            </a>{' '}
+            (CC BY 4.0)
+          </li>
+          <li>
+            지명 검색:{' '}
+            <a href='https://photon.komoot.io/' target='_blank' rel='noreferrer'>
+              Photon
+            </a>
+            ,{' '}
+            <a
+              href='https://www.openstreetmap.org/copyright'
+              target='_blank'
+              rel='noreferrer'
+            >
+              © OpenStreetMap 기여자
+            </a>{' '}
+            (ODbL), Open-Meteo Geocoding (GeoNames, CC BY 4.0)
+          </li>
+        </ul>
+
+        <h3 className='fs-5 fw-bold mt-4'>오픈소스</h3>
+        <p>
+          <a href={ORIGINAL_REPO_URL} target='_blank' rel='noreferrer'>
+            DzmitryUr/weather-app-react
+          </a>
+          (MIT License)를 바탕으로 만들었어요. 소스 코드는{' '}
+          <a href={REPO_URL} target='_blank' rel='noreferrer'>
+            팀 저장소
+          </a>
+          에서 볼 수 있어요.
+        </p>
+
+        <Link to='/' className='btn btn-primary'>
+          날씨 확인하러 가기
+        </Link>
+      </div>
+    </article>
+  );
+}

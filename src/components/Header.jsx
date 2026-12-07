@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { MdDarkMode, MdLightMode } from 'react-icons/md';
 import { RiFahrenheitFill, RiCelsiusFill } from 'react-icons/ri';
 import { FaGithub } from 'react-icons/fa';
+import { Link, NavLink } from 'react-router-dom';
 import { APP_NAME, REPO_URL } from '../constants';
 import { METRIC, useMetrics } from '../hooks/useMetrics';
 
@@ -33,8 +34,13 @@ export function Header() {
 
   return (
     <header className='navbar bg-body rounded-3 shadow-sm px-3 mb-4'>
-      <h1 className='navbar-brand fs-5 fw-bold d-flex align-items-center gap-2 mb-0'>
-        {APP_NAME}
+      <div className='d-flex align-items-center gap-2'>
+        {/* <a> 대신 <Link>: 페이지를 새로 불러오지 않아 단위·테마 같은 상태가 유지된다. */}
+        <h1 className='navbar-brand fs-5 fw-bold me-0 mb-0'>
+          <Link to='/' className='link-body-emphasis text-decoration-none'>
+            {APP_NAME}
+          </Link>
+        </h1>
         <a
           href={REPO_URL}
           target='_blank'
@@ -44,7 +50,24 @@ export function Header() {
         >
           <FaGithub />
         </a>
-      </h1>
+      </div>
+
+      {/* NavLink는 현재 주소와 같은 메뉴에 Bootstrap의 active 클래스를 붙여 준다. */}
+      <nav aria-label='주 메뉴' className='ms-auto me-2'>
+        <ul className='navbar-nav flex-row gap-3'>
+          <li className='nav-item'>
+            <NavLink to='/' end className='nav-link'>
+              검색
+            </NavLink>
+          </li>
+          <li className='nav-item'>
+            <NavLink to='/about' className='nav-link'>
+              소개
+            </NavLink>
+          </li>
+        </ul>
+      </nav>
+
       <div className='d-flex gap-1'>
         <button
           type='button'
