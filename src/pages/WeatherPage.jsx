@@ -20,14 +20,14 @@ export function WeatherPage() {
 
   // 주소(query)가 바뀔 때만 trip을 새로 만든다.
   // 렌더링마다 새 객체를 만들면 useTripWeather의 useEffect가 계속 다시 실행된다.
-  const { place, date, error: addressError } = useMemo(
+  const { place, startDate, endDate, error: addressError } = useMemo(
     () => parseTripParams(new URLSearchParams(query)),
     [query],
   );
   const trip = useMemo(
     () =>
-      addressError ? null : { place, startDate: date, endDate: date },
-    [place, date, addressError],
+      addressError ? null : { place, startDate, endDate },
+    [place, startDate, endDate, addressError],
   );
 
   const { days, loading, error } = useTripWeather(trip);
@@ -36,7 +36,7 @@ export function WeatherPage() {
   return (
     <div className='d-flex flex-column gap-3'>
       {/* key: 뒤로 가기 등으로 주소가 바뀌면 폼을 그 주소의 값으로 다시 채운다. */}
-      <TripSearch key={query} initialPlace={place} initialDate={date} />
+      <TripSearch key={query} initialPlace={place} initialStartDate={startDate} initialEndDate={endDate} />
 
       {addressError && (
         <div role='alert' className='alert alert-warning shadow-sm mb-0'>
