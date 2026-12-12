@@ -3,8 +3,10 @@ import { useSearchParams } from 'react-router-dom';
 import { DayWeatherCard } from '../components/DayWeatherCard';
 import { HourlyForecast } from '../components/HourlyForecast';
 import { Toast } from '../components/Toast';
+import { TripRecommendations } from '../components/TripRecommendations';
 import { TripSearch } from '../components/TripSearch';
 import { useTripWeather } from '../hooks/useTripWeather';
+import { recommendPeriod } from '../utils/recommend';
 import { parseTripParams } from '../utils/tripParams';
 
 const ERROR_MESSAGE =
@@ -29,7 +31,15 @@ export function WeatherPage() {
     [place, startDate, endDate, addressError],
   );
 
-  const { days, loading, error } = useTripWeather(trip);
+  const { days, recommendationDays, loading, error } = useTripWeather(trip);
+
+  const recommendation = useMemo(
+    () =>
+      trip && recommendationDays
+        ? recommendPeriod(recommendationDays, trip)
+        : null,
+    [trip, recommendationDays],
+  );
 
   return (
     <div className='d-flex flex-column gap-3'>
@@ -67,6 +77,11 @@ export function WeatherPage() {
       {trip && days?.length > 0 && (
         <section className='card border-0 shadow-sm'>
           <div className='card-body p-4 d-flex flex-column gap-4'>
+            <TripRecommendations
+              result={recommendation}
+              originalStartDate={trip.startDate}
+            />
+
             <div className='row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3'>
               {days.map((day) => (
                 <div className='col' key={day.date}>
