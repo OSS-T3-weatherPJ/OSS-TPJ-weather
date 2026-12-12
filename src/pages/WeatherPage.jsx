@@ -25,18 +25,21 @@ export function WeatherPage() {
     [query],
   );
   const trip = useMemo(
-    () =>
-      addressError ? null : { place, startDate, endDate },
+    () => (addressError ? null : { place, startDate, endDate }),
     [place, startDate, endDate, addressError],
   );
 
   const { days, loading, error } = useTripWeather(trip);
-  const day = days?.[0];
 
   return (
     <div className='d-flex flex-column gap-3'>
       {/* key: 뒤로 가기 등으로 주소가 바뀌면 폼을 그 주소의 값으로 다시 채운다. */}
-      <TripSearch key={query} initialPlace={place} initialStartDate={startDate} initialEndDate={endDate} />
+      <TripSearch
+        key={query}
+        initialPlace={place}
+        initialStartDate={startDate}
+        initialEndDate={endDate}
+      />
 
       {addressError && (
         <div role='alert' className='alert alert-warning shadow-sm mb-0'>
@@ -61,11 +64,24 @@ export function WeatherPage() {
         </div>
       )}
 
-      {trip && day && (
+      {trip && days?.length > 0 && (
         <section className='card border-0 shadow-sm'>
           <div className='card-body p-4 d-flex flex-column gap-4'>
-            <DayWeatherCard place={trip.place} day={day} />
-            {day.source === 'forecast' && <HourlyForecast hours={day.hourly} />}
+            <div className='row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3'>
+              {days.map((day) => (
+                <div className='col' key={day.date}>
+                  <div className='card h-100 border-0 bg-body-tertiary'>
+                    <div className='card-body'>
+                      <DayWeatherCard place={trip.place} day={day} />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {days.length === 1 && days[0].source === 'forecast' && (
+              <HourlyForecast hours={days[0].hourly} />
+            )}
           </div>
         </section>
       )}
