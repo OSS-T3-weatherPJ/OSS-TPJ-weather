@@ -1,5 +1,7 @@
+import { RAIN_MM_THRESHOLD } from '../constants';
 import { useMetrics } from '../hooks/useMetrics';
 import { describePlace } from '../services/geocoding';
+import { FORECAST_DAYS } from '../services/weather';
 import { formatKoreanDate } from '../utils/date';
 import { formatNumber, formatPrecipitation } from '../utils/format';
 import { describeWeather } from '../utils/weatherCode';
@@ -86,9 +88,9 @@ export function DayWeatherCard({ place, day }) {
       {!isForecast && (
         <p className='small text-body-secondary narrow mb-0'>
           아직 예보가 나오지 않은 날짜예요. 과거 {day.sampleYears}년 동안 같은
-          날짜의 기록으로 계산한 예상치이며, 비 올 확률은 그중 1mm 이상 비나
-          눈이 온 해의 비율이에요. 실제 예보는 여행 16일 전부터 확인할 수
-          있어요.
+          날짜의 기록으로 계산한 예상치이며, 비 올 확률은 그중{' '}
+          {RAIN_MM_THRESHOLD}mm 이상 비나 눈이 온 해의 비율이에요. 실제 예보는
+          여행 {FORECAST_DAYS}일 전부터 확인할 수 있어요.
         </p>
       )}
     </article>
