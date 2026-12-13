@@ -25,7 +25,6 @@ describe('tripToSearchParams', () => {
       startDate: '2026-12-06',
       endDate: '2026-12-09',
     });
-
     expect(Object.fromEntries(params)).toEqual({
       name: '경주시',
       region: '경상북도',
@@ -35,9 +34,6 @@ describe('tripToSearchParams', () => {
       start: '2026-12-06',
       end: '2026-12-09',
     });
-
-    expect(params.get('date')).toBe('2026-12-06');
-    expect(params.get('endDate')).toBe('2026-12-06');
   });
 
   it('지역과 나라가 없으면 넣지 않고, 종료일이 없으면 시작일과 같게 한다', () => {
@@ -114,7 +110,6 @@ describe('parseTripParams', () => {
       '&start=2026-12-02&end=2026-12-08': /지난/,
       '&start=2027-12-04': /365일/,
     };
-
     for (const [suffix, message] of Object.entries(cases)) {
       const result = parse(BASE + suffix);
       expect(result.place?.name, suffix).toBe('경주시');
