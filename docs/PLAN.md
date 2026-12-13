@@ -7,7 +7,7 @@
 |---|---|---|---|
 | Phase 1 | 위치와 날짜 하나를 입력하면 그날의 날씨를 보여준다 | `feat/phase1-single-day` | 완료 |
 | Phase 2 | 위치와 기간을 입력하면 날짜별 날씨를 나열한다. 비 오는 날이 30% 이상이면 대체 기간을 추천한다 | `feat/phase2-date-range` | 완료 (2026-12-13, PR #3·#4) |
-| Phase 3 | 여행지 검색을 나라 → 지역 두 칸으로 나눈다. 나라에 맞는 검색 서비스 하나만 부른다 | `feat/phase3-country-search` | 진행 중 |
+| Phase 3 | 여행지 검색을 나라 → 지역 두 칸으로 나눈다. 나라에 맞는 검색 서비스 하나만 부른다 | `feat/phase3-country-search` | 완료 (2026-12-13) |
 | Phase 4 | 여행지를 여러 곳 넣으면 여행 기간을 나눠 쓰고, 비가 적어지게 여행지별 일수를 추천한다 | `feat/phase4-multi-destination` | 예정 |
 
 ## 1. 결정 사항
@@ -223,7 +223,14 @@ Phase 2 뒤에 남은 작은 문제를 `refactor/cleanup-loose-ends` 브랜치�
 | 1 | `docs: add phase 3 and 4 plan` | 이 문서의 6절과 7절 |
 | 2 | `feat: add country list` | `utils/countries.js`(나라 코드, 한국어·영어 이름, 자주 가는 나라, 나라 검색)와 단위 테스트 |
 | 3 | `feat: search places within selected country` | 나라 칸과 지역 칸, 나라별 검색 서비스 하나만 호출, 결과 병합 코드 삭제, 주소의 `cc`, Postman 컬렉션과 소개 페이지 |
-| 4 | `docs: update README for phase 3` | 기능 소개와 화면 사진 |
+| 4 | `docs: update README and plan for phase 3` | 기능 소개와 화면 사진, 이 문서의 진행 결과 |
+
+**진행 결과 (2026-12-13)**
+- 나라 칸과 지역 칸은 같은 자동완성 입력창(`components/Combobox.jsx`)을 쓴다. 나라 칸(`CountrySearch`)은 앱 안의 목록에서, 지역 칸(`LocationSearch`)은 검색 API에서 항목을 받는다.
+- 목록은 클릭, 입력, ↓ 키로 열고 focus만으로는 열지 않는다. 제출 후 나라 칸으로 focus를 옮기면 자주 가는 나라 목록이 열려 안내 문구를 가렸기 때문이다.
+- 네 칸을 한 줄에 놓으면 나라 목록과 안내 문구가 잘려서, md 이상에서는 나라·지역 한 줄과 날짜 한 줄로, 좁은 화면에서는 나라·지역을 한 줄씩 놓는다.
+- 옛 링크에서 나라를 찾지 못하면 지역 칸도 비운다. 지역은 나라를 고른 뒤에만 입력할 수 있기 때문이다.
+- 이 개발 환경에서는 `npm run test:api`의 Open-Meteo Geocoding 요청 2개가 연결 단계에서 실패했다. 이전 컬렉션도 같아서 Node의 네트워크 문제로 보고, 같은 요청을 직접 보내 검사 조건을 확인했다.
 
 ### Phase 4 작업 단위
 
