@@ -91,8 +91,10 @@ export function AboutPage() {
 
         <h3 className='fs-5 fw-bold mt-4'>여행지 검색</h3>
         <p>
-          국내 지명을 잘 찾는 Photon과 해외 지명을 한국어로 찾는 Open-Meteo
-          Geocoding을 함께 검색해서, 같은 곳은 하나로 합쳐 보여줘요.
+          나라를 먼저 고르면 그 나라 안에서만 지역을 찾아요. 대한민국은 국내
+          지명을 잘 찾는 Photon으로, 다른 나라는 해외 지명을 한국어로 찾는
+          Open-Meteo Geocoding으로 검색해요. 해외 지명은 한글로 안 나오면
+          영문으로 찾아 보세요.
         </p>
 
         <h3 className='fs-5 fw-bold mt-4'>데이터 출처</h3>

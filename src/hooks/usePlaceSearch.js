@@ -8,12 +8,13 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const placeCache = createCache({ ttlMs: DAY_MS });
 
 /**
- * 입력한 글자로 여행지를 검색한다. 입력이 멈추고 DEBOUNCE_MS가 지나면 요청한다.
+ * 고른 나라(countryCode) 안에서 입력한 글자로 지역을 검색한다. 입력이 멈추고 DEBOUNCE_MS가 지나면 요청한다.
+ * 나라를 고르기 전에는 검색하지 않는다.
  * 다음 결과가 올 때까지 이전 결과(places)를 그대로 둬서 목록이 깜빡이지 않게 한다.
  */
-export function usePlaceSearch(text) {
+export function usePlaceSearch(text, countryCode) {
   const query = useDebouncedValue(text.trim(), DEBOUNCE_MS);
-  const enabled = query.length >= MIN_QUERY_LENGTH;
+  const enabled = !!countryCode && query.length >= MIN_QUERY_LENGTH;
 
   const [places, setPlaces] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -31,7 +32,10 @@ export function usePlaceSearch(text) {
       setLoading(true);
       setError(null);
       try {
-        const result = await placeCache(query, () => searchPlaces(query));
+        // 같은 글자라도 나라마다 결과가 다르므로 나라 코드까지 넣어 저장한다.
+        const result = await placeCache(`${countryCode}:${query}`, () =>
+          searchPlaces(query, countryCode),
+        );
         if (!ignore) setPlaces(result);
       } catch (err) {
         if (!ignore) setError(err);
@@ -44,7 +48,7 @@ export function usePlaceSearch(text) {
     return () => {
       ignore = true;
     };
-  }, [query, enabled]);
+  }, [query, countryCode, enabled]);
 
   return { places, loading, error, enabled };
 }

@@ -333,7 +333,7 @@
     },
     {
       "name": "여행지 검색",
-      "description": "여행지 입력창의 자동완성. 두 서비스에 함께 보내고 결과를 합친다.",
+      "description": "지역 입력창의 자동완성. 고른 나라가 대한민국이면 Photon에, 다른 나라면 Open-Meteo Geocoding에만 보낸다.",
       "item": [
         {
           "name": "Photon: 경주",
@@ -369,6 +369,12 @@
                   "  pm.expect(city.properties.name).to.equal('경주시');",
                   "  pm.expect(city.properties.state).to.equal('경상북도');",
                   "  pm.expect(city.properties.countrycode).to.equal('KR');",
+                  "});",
+                  "",
+                  "pm.test('모든 결과가 고른 나라(대한민국) 안에 있다', () => {",
+                  "  body.features.forEach((feature) => {",
+                  "    pm.expect(feature.properties.countrycode).to.equal('KR');",
+                  "  });",
                   "});"
                 ]
               }
@@ -376,7 +382,7 @@
           ],
           "request": {
             "method": "GET",
-            "description": "여행지 입력창에 글자를 치면 앱이 보내는 요청 (src/services/geocoding.js의 searchPhoton). 국내 지명을 한국어로 잘 찾는다.",
+            "description": "나라 칸에서 대한민국을 고르고 지역 칸에 글자를 치면 앱이 보내는 요청 (src/services/geocoding.js의 searchPhoton). 국내 지명을 한국어로 잘 찾는다.",
             "header": [
               {
                 "key": "Origin",
@@ -385,7 +391,7 @@
               }
             ],
             "url": {
-              "raw": "https://photon.komoot.io/api/?q=경주&limit=10&osm_tag=place&lang=default",
+              "raw": "https://photon.komoot.io/api/?q=경주&limit=10&osm_tag=place&lang=default&countrycode=KR",
               "protocol": "https",
               "host": [
                 "photon",
@@ -416,6 +422,11 @@
                   "key": "lang",
                   "value": "default",
                   "description": "현지 이름(한국어). 없으면 브라우저 언어 때문에 영어 이름이 온다"
+                },
+                {
+                  "key": "countrycode",
+                  "value": "KR",
+                  "description": "고른 나라 안에서만 찾는다"
                 }
               ]
             }
@@ -450,6 +461,12 @@
                   "  );",
                   "  pm.expect(osaka, '오사카 시').to.exist;",
                   "  pm.expect(osaka.name).to.equal('오사카 시');",
+                  "});",
+                  "",
+                  "pm.test('모든 결과가 고른 나라(일본) 안에 있다', () => {",
+                  "  body.results.forEach((result) => {",
+                  "    pm.expect(result.country_code).to.equal('JP');",
+                  "  });",
                   "});"
                 ]
               }
@@ -457,7 +474,7 @@
           ],
           "request": {
             "method": "GET",
-            "description": "Photon과 함께 보내는 요청 (searchOpenMeteo). 해외 지명을 한국어 이름으로 찾는다.",
+            "description": "나라 칸에서 대한민국이 아닌 나라(여기서는 일본)를 고르면 앱이 보내는 요청 (searchOpenMeteo). 해외 지명을 한국어 이름으로 찾는다.",
             "header": [
               {
                 "key": "Origin",
@@ -466,7 +483,7 @@
               }
             ],
             "url": {
-              "raw": "https://geocoding-api.open-meteo.com/v1/search?name=오사카&count=10&language=ko&format=json",
+              "raw": "https://geocoding-api.open-meteo.com/v1/search?name=오사카&count=10&language=ko&format=json&countryCode=JP",
               "protocol": "https",
               "host": [
                 "geocoding-api",
@@ -497,6 +514,11 @@
                   "key": "format",
                   "value": "json",
                   "description": "응답 형식"
+                },
+                {
+                  "key": "countryCode",
+                  "value": "JP",
+                  "description": "고른 나라 안에서만 찾는다"
                 }
               ]
             }
@@ -533,7 +555,7 @@
               }
             ],
             "url": {
-              "raw": "https://geocoding-api.open-meteo.com/v1/search?name=qqzzxxvv&count=10&language=ko&format=json",
+              "raw": "https://geocoding-api.open-meteo.com/v1/search?name=qqzzxxvv&count=10&language=ko&format=json&countryCode=JP",
               "protocol": "https",
               "host": [
                 "geocoding-api",
@@ -564,6 +586,11 @@
                   "key": "format",
                   "value": "json",
                   "description": "응답 형식"
+                },
+                {
+                  "key": "countryCode",
+                  "value": "JP",
+                  "description": "고른 나라 안에서만 찾는다"
                 }
               ]
             }

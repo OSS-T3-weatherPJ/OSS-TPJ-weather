@@ -1,14 +1,13 @@
 import axios from 'axios';
 
-// 국내 지명은 Photon이, 해외 지명은 Open-Meteo가 잘 찾기 때문에 둘을 함께 쓴다.
-// 자세한 이유는 docs/PLAN.md 2절 참고.
+// 국내 지명은 Photon이, 해외 지명은 Open-Meteo가 잘 찾는다.
+// 나라를 먼저 고르므로 나라에 맞는 서비스 하나만 부른다. 자세한 이유는 docs/PLAN.md 6.1 참고.
 const PHOTON_URL = 'https://photon.komoot.io/api/';
 const OPEN_METEO_GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 
 export const MIN_QUERY_LENGTH = 2;
 const MAX_RESULTS = 6;
 const FETCH_LIMIT = 10;
-const SAME_PLACE_KM = 5;
 
 // rank가 낮을수록 위에 보여준다. 0: 도시, 1: 광역 행정구역·섬, 2: 소도시·구, 3: 마을
 const PHOTON_RANKS = {
@@ -76,87 +75,54 @@ export function normalizeOpenMeteoResult(result) {
   };
 }
 
-const hasHangul = (text) => /[가-힣]/.test(text);
-
-function distanceKm(a, b) {
-  const toRad = (deg) => (deg * Math.PI) / 180;
-  const dLat = toRad(b.latitude - a.latitude);
-  const dLon = toRad(b.longitude - a.longitude);
-  const h =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(a.latitude)) *
-      Math.cos(toRad(b.latitude)) *
-      Math.sin(dLon / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.sqrt(h));
-}
-
-// 서로 다른 서비스가 같은 곳을 다른 이름(예: 大阪市 / 오사카 시)으로 줄 수 있어서
-// 서비스가 다르면 위치만으로, 같으면 이름까지 같을 때 중복으로 본다.
-function isSamePlace(a, b) {
-  if (a.countryCode !== b.countryCode) return false;
-  if (a.source === b.source && a.name !== b.name) return false;
-  return distanceKm(a, b) <= SAME_PLACE_KM;
-}
-
-function preferred(a, b) {
-  if (hasHangul(a.name) !== hasHangul(b.name)) return hasHangul(a.name) ? a : b;
-  return a.rank <= b.rank ? a : b;
-}
-
-/** 두 서비스의 검색 결과를 합치고 중복을 없앤 뒤 중요한 장소부터 정렬한다. */
-export function mergePlaces(...placeLists) {
-  const merged = [];
-  for (const place of placeLists.flat()) {
-    const index = merged.findIndex((other) => isSamePlace(other, place));
-    if (index === -1) {
-      merged.push(place);
-    } else {
-      const other = merged[index];
-      merged[index] = {
-        ...preferred(other, place),
-        rank: Math.min(other.rank, place.rank),
-      };
-    }
-  }
-  return merged
+/** 순위가 높은 장소부터, 같은 순위는 받은 순서대로 최대 MAX_RESULTS개를 남긴다. */
+function sortPlaces(places) {
+  return places
     .map((place, order) => ({ place, order }))
     .sort((a, b) => a.place.rank - b.place.rank || a.order - b.order)
     .slice(0, MAX_RESULTS)
     .map(({ place }) => place);
 }
 
-/** '경상북도, 대한민국'처럼 이름 아래에 보여줄 설명 */
-export function describePlace(place) {
-  return [place.region !== place.name && place.region, place.country]
-    .filter(Boolean)
-    .join(', ');
+/** 이름과 다를 때만 지역(시·도)을 돌려준다. 예: 경주시 → '경상북도', 부산광역시 → '' */
+export function regionOf(place) {
+  return place.region !== place.name ? place.region : '';
 }
 
-async function searchPhoton(query) {
+/** '경상북도, 대한민국'처럼 이름 아래에 보여줄 설명 */
+export function describePlace(place) {
+  return [regionOf(place), place.country].filter(Boolean).join(', ');
+}
+
+async function searchPhoton(query, countryCode) {
   const { data } = await axios.get(PHOTON_URL, {
-    // lang=default가 없으면 브라우저 언어 설정 때문에 영어 이름이 돌아온다.
-    params: { q: query, limit: FETCH_LIMIT, osm_tag: 'place', lang: 'default' },
+    params: {
+      q: query,
+      limit: FETCH_LIMIT,
+      osm_tag: 'place',
+      // lang=default가 없으면 브라우저 언어 설정 때문에 영어 이름이 돌아온다.
+      lang: 'default',
+      countrycode: countryCode,
+    },
   });
   return (data.features ?? []).map(normalizePhotonFeature).filter(Boolean);
 }
 
-async function searchOpenMeteo(query) {
+async function searchOpenMeteo(query, countryCode) {
   const { data } = await axios.get(OPEN_METEO_GEOCODING_URL, {
-    params: { name: query, count: FETCH_LIMIT, language: 'ko', format: 'json' },
+    params: {
+      name: query,
+      count: FETCH_LIMIT,
+      language: 'ko',
+      format: 'json',
+      countryCode,
+    },
   });
   return (data.results ?? []).map(normalizeOpenMeteoResult).filter(Boolean);
 }
 
-export async function searchPlaces(query) {
-  const [photon, openMeteo] = await Promise.allSettled([
-    searchPhoton(query),
-    searchOpenMeteo(query),
-  ]);
-  if (photon.status === 'rejected' && openMeteo.status === 'rejected') {
-    throw photon.reason;
-  }
-  return mergePlaces(
-    photon.status === 'fulfilled' ? photon.value : [],
-    openMeteo.status === 'fulfilled' ? openMeteo.value : [],
-  );
+/** countryCode(예: 'KR', 'JP') 나라 안에서 query로 장소를 찾는다. */
+export async function searchPlaces(query, countryCode) {
+  const search = countryCode === 'KR' ? searchPhoton : searchOpenMeteo;
+  return sortPlaces(await search(query, countryCode));
 }

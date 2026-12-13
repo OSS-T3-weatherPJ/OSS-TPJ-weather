@@ -1,4 +1,5 @@
 import { MAX_DAYS_AHEAD, MAX_TRIP_DAYS } from '../constants';
+import { findCountry, findCountryByName } from './countries';
 import { addDays, diffDays, isISODate, todayISO } from './date';
 
 // 소수점 4자리는 약 11m 간격이다. 날씨 격자(수 km)보다 충분히 촘촘하고 주소는 짧아진다.
@@ -13,13 +14,14 @@ const TOO_LONG_ERROR = `여행 기간은 최대 ${MAX_TRIP_DAYS}일까지 볼 �
 /**
  * 여행 정보를 결과 페이지(/weather)의 쿼리 문자열로 만든다.
  * 주소만 있으면 같은 결과를 다시 볼 수 있어서 링크로 공유할 수 있다.
- * 예: name=경주시&region=경상북도&country=대한민국&lat=35.8557&lon=129.2249&start=2026-12-10&end=2026-12-14
+ * 예: name=경주시&region=경상북도&country=대한민국&cc=KR&lat=35.8557&lon=129.2249&start=2026-12-10&end=2026-12-14
  */
 export function tripToSearchParams({ place, startDate, endDate = startDate }) {
   const params = new URLSearchParams();
   params.set('name', place.name);
   if (place.region) params.set('region', place.region);
   if (place.country) params.set('country', place.country);
+  if (place.countryCode) params.set('cc', place.countryCode);
   params.set('lat', place.latitude.toFixed(COORD_DIGITS));
   params.set('lon', place.longitude.toFixed(COORD_DIGITS));
   params.set('start', startDate);
@@ -33,6 +35,14 @@ function readCoordinate(params, key, limit) {
   if (raw === null || raw.trim() === '') return null;
   const value = Number(raw);
   return Number.isFinite(value) && Math.abs(value) <= limit ? value : null;
+}
+
+// 나라 코드(cc)가 없는 옛 링크(Phase 2까지)는 나라 이름으로 코드를 찾는다. 못 찾으면 ''.
+function readCountryCode(params) {
+  const country =
+    findCountry(params.get('cc')) ??
+    findCountryByName(params.get('country') ?? '');
+  return country?.code ?? '';
 }
 
 // Phase 1 주소(date=)로 공유된 링크는 하루 여행으로 읽는다.
@@ -90,6 +100,7 @@ export function parseTripParams(params, today = todayISO()) {
           name,
           region: params.get('region') ?? '',
           country: params.get('country') ?? '',
+          countryCode: readCountryCode(params),
           latitude,
           longitude,
         }

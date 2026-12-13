@@ -2,9 +2,12 @@ import { useRef, useState } from 'react';
 import { MAX_DAYS_AHEAD, MAX_TRIP_DAYS } from '../constants';
 import { addDays, diffDays, todayISO } from '../utils/date';
 import { trackEvent } from '../utils/analytics';
+import { findCountry } from '../utils/countries';
+import { CountrySearch } from './CountrySearch';
 import { LocationSearch } from './LocationSearch';
 
-const PLACE_ERROR = '여행지를 입력한 뒤 목록에서 골라 주세요.';
+const COUNTRY_ERROR = '나라를 입력한 뒤 목록에서 골라 주세요.';
+const PLACE_ERROR = '지역을 입력한 뒤 목록에서 골라 주세요.';
 const FAR_DATE_ERROR = `오늘부터 ${MAX_DAYS_AHEAD}일 안의 날짜를 골라 주세요.`;
 
 /**
@@ -29,11 +32,12 @@ function fitsTrip(startDate, endDate) {
 }
 
 /**
- * 여행지와 기간을 입력받아 onSubmit({ place, startDate, endDate })를 부른다.
+ * 나라, 지역, 기간을 입력받아 onSubmit({ place, startDate, endDate })를 부른다.
  *
  * 수업 예제처럼 입력값을 inputs 객체 하나로 관리한다.
  * 버튼은 항상 누를 수 있고, 제출할 때 검사해서 틀린 칸 아래에 안내를 띄우고 그 칸에 focus한다.
  * initialPlace, initialStartDate, initialEndDate: 결과 페이지에서 주소의 여행 정보로 폼을 미리 채울 때 쓴다.
+ * 나라는 initialPlace.countryCode로 채우고, 나라를 모르면(옛 링크) 나라와 지역을 모두 비워서 다시 고르게 한다.
  */
 export function TripForm({
   initialPlace = null,
@@ -41,20 +45,26 @@ export function TripForm({
   initialEndDate = '',
   onSubmit,
 }) {
-  const [inputs, setInputs] = useState({
-    place: initialPlace,
-    startDate: initialStartDate,
-    endDate: initialEndDate,
+  const [inputs, setInputs] = useState(() => {
+    const country = findCountry(initialPlace?.countryCode);
+    return {
+      country,
+      place: country ? initialPlace : null,
+      startDate: initialStartDate,
+      endDate: initialEndDate,
+    };
   });
   const [errors, setErrors] = useState({
+    country: '',
     place: '',
     startDate: '',
     endDate: '',
   });
+  const countryRef = useRef(null);
   const placeRef = useRef(null);
   const startRef = useRef(null);
   const endRef = useRef(null);
-  const { place, startDate, endDate } = inputs;
+  const { country, place, startDate, endDate } = inputs;
 
   const today = todayISO();
   const maxDate = addDays(today, MAX_DAYS_AHEAD);
@@ -88,7 +98,15 @@ export function TripForm({
     );
   };
 
-  // 여행지는 글자가 아니라 목록에서 고른 장소 객체라서 LocationSearch가 따로 알려준다.
+  // 나라와 지역은 글자가 아니라 목록에서 고른 객체라서 CountrySearch, LocationSearch가 따로 알려준다.
+  // 나라가 바뀌면 그 나라에 없는 지역이 남지 않도록 고른 지역을 비운다.
+  const handleCountrySelect = (selected) => {
+    setInputs((values) => ({ ...values, country: selected, place: null }));
+    setErrors((prev) =>
+      selected ? { ...prev, country: '', place: '' } : { ...prev, place: '' },
+    );
+  };
+
   const handlePlaceSelect = (selected) => {
     setInputs((values) => ({ ...values, place: selected }));
     if (selected) setErrors((prev) => ({ ...prev, place: '' }));
@@ -97,12 +115,14 @@ export function TripForm({
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    // 여행지 칸은 글자가 있어도 목록에서 고르지 않았으면 틀린 것이라 place로 검사한다.
+    // 나라·지역 칸은 글자가 있어도 목록에서 고르지 않았으면 틀린 것이라 country, place로 검사한다.
+    // 지역 칸은 나라를 고른 뒤에만 입력할 수 있으므로, 나라가 없으면 나라 안내만 띄운다.
     // 날짜 칸은 required·min·max 속성을 브라우저가 checkValidity()로 검사한다.
     const startInput = startRef.current;
     const endInput = endRef.current;
     const nextErrors = {
-      place: place ? '' : PLACE_ERROR,
+      country: country ? '' : COUNTRY_ERROR,
+      place: !country || place ? '' : PLACE_ERROR,
       startDate: startInput.checkValidity()
         ? ''
         : dateError(startInput.validity, {
@@ -126,6 +146,10 @@ export function TripForm({
     setErrors(nextErrors);
 
     // 틀린 칸이 여러 개면 화면 위쪽 칸부터 focus한다.
+    if (nextErrors.country) {
+      countryRef.current.focus();
+      return;
+    }
     if (nextErrors.place) {
       placeRef.current.focus();
       return;
@@ -150,13 +174,39 @@ export function TripForm({
 
   return (
     // noValidate: 브라우저 말풍선 대신 직접 만든 안내 문구를 보여준다.
-    // Bootstrap grid: 좁은 화면에서는 여행지 한 줄 + 날짜 두 칸, md 이상에서는 한 줄(6 + 3 + 3칸).
+    // Bootstrap grid: 좁은 화면에서는 나라·지역이 한 줄씩, md 이상에서는 나라·지역을 한 줄(5 + 7칸)에 놓는다.
+    // 날짜 두 칸은 늘 한 줄(6 + 6칸)이다. 네 칸을 한 줄에 놓으면 나라 목록과 안내 문구가 잘린다.
     <form noValidate onSubmit={handleSubmit} className='row g-3'>
-      <div className='col-12 col-md-6'>
-        <label htmlFor='trip-location' className='form-label fw-semibold'>
-          여행지
+      <div className='col-12 col-md-5'>
+        <label htmlFor='trip-country' className='form-label fw-semibold'>
+          나라
         </label>
+        <CountrySearch
+          inputId='trip-country'
+          inputRef={countryRef}
+          selectedCountry={country}
+          onSelect={handleCountrySelect}
+          className={errors.country ? 'is-invalid' : ''}
+          required
+          aria-invalid={!!errors.country}
+          aria-describedby={errors.country ? 'trip-country-error' : undefined}
+        />
+        {/* 입력창이 자동완성 상자 안에 있어서 d-block으로 직접 보이게 한다. */}
+        {errors.country && (
+          <div id='trip-country-error' className='invalid-feedback d-block'>
+            {errors.country}
+          </div>
+        )}
+      </div>
+
+      <div className='col-12 col-md-7'>
+        <label htmlFor='trip-location' className='form-label fw-semibold'>
+          지역
+        </label>
+        {/* key: 나라가 바뀌면 지역 칸을 새로 만들어 입력 글자와 검색 결과를 비운다. */}
         <LocationSearch
+          key={country?.code ?? ''}
+          countryCode={country?.code ?? ''}
           inputId='trip-location'
           inputRef={placeRef}
           selectedPlace={place}
@@ -166,7 +216,6 @@ export function TripForm({
           aria-invalid={!!errors.place}
           aria-describedby={errors.place ? 'trip-location-error' : undefined}
         />
-        {/* 입력창이 자동완성 상자 안에 있어서 d-block으로 직접 보이게 한다. */}
         {errors.place && (
           <div id='trip-location-error' className='invalid-feedback d-block'>
             {errors.place}
@@ -174,7 +223,7 @@ export function TripForm({
         )}
       </div>
 
-      <div className='col-6 col-md-3'>
+      <div className='col-6'>
         <label htmlFor='trip-start' className='form-label fw-semibold'>
           시작일
         </label>
@@ -199,7 +248,7 @@ export function TripForm({
         )}
       </div>
 
-      <div className='col-6 col-md-3'>
+      <div className='col-6'>
         <label htmlFor='trip-end' className='form-label fw-semibold'>
           종료일
         </label>

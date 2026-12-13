@@ -29,6 +29,7 @@ describe('tripToSearchParams', () => {
       name: '경주시',
       region: '경상북도',
       country: '대한민국',
+      cc: 'KR',
       lat: '35.8557',
       lon: '129.2249',
       start: '2026-12-06',
@@ -38,7 +39,7 @@ describe('tripToSearchParams', () => {
 
   it('지역과 나라가 없으면 넣지 않고, 종료일이 없으면 시작일과 같게 한다', () => {
     const params = tripToSearchParams({
-      place: { ...gyeongju, region: '', country: '' },
+      place: { ...gyeongju, region: '', country: '', countryCode: '' },
       startDate: '2026-12-06',
     });
     expect([...params.keys()]).toEqual(['name', 'lat', 'lon', 'start', 'end']);
@@ -60,9 +61,21 @@ describe('parseTripParams', () => {
       name: '경주시',
       region: '경상북도',
       country: '대한민국',
+      countryCode: 'KR',
       latitude: 35.8557,
       longitude: 129.2249,
     });
+  });
+
+  it('나라 코드(cc)가 없는 옛 링크는 나라 이름으로 코드를 찾고, 못 찾으면 비워 둔다', () => {
+    const codeOf = (query) =>
+      parse(`${BASE}&start=2026-12-06&${query}`).place.countryCode;
+    expect(codeOf('country=대한민국')).toBe('KR');
+    expect(codeOf('country=일본')).toBe('JP');
+    expect(codeOf('cc=jp&country=대한민국')).toBe('JP');
+    expect(codeOf('cc=ZZ&country=일본')).toBe('JP');
+    expect(codeOf('country=없는나라')).toBe('');
+    expect(codeOf('')).toBe('');
   });
 
   it('Phase 1 주소(date=)는 하루 여행으로 읽는다', () => {
