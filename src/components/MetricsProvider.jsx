@@ -1,9 +1,6 @@
-import { createContext, useContext, useState } from 'react';
+import { useState } from 'react';
+import { IMPERIAL, METRIC, MetricsContext } from '../hooks/useMetrics';
 
-const MetricsContext = createContext();
-
-export const METRIC = 'metric';
-const IMPERIAL = 'imperial';
 const STORAGE_KEY = 'metric';
 
 const metric = {
@@ -26,6 +23,7 @@ function readStoredMetrics() {
   }
 }
 
+/** 단위 설정(°C/°F)을 저장하고 useMetrics로 꺼내 쓸 수 있게 한다. */
 export function MetricsProvider({ children }) {
   const [metrics, setMetrics] = useState(readStoredMetrics);
 
@@ -47,5 +45,3 @@ export function MetricsProvider({ children }) {
     </MetricsContext.Provider>
   );
 }
-
-export const useMetrics = () => useContext(MetricsContext);

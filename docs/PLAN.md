@@ -3,10 +3,10 @@
 기존 날씨 앱(원작: DzmitryUr/weather-app-react)을 **여행 날짜의 날씨를 미리 확인하는 서비스**로 바꾼다.
 두 단계로 나눠 진행한다.
 
-| 단계 | 범위 | 브랜치 |
-|---|---|---|
-| Phase 1 | 위치와 날짜 하나를 입력하면 그날의 날씨를 보여준다 | `feat/phase1-single-day` |
-| Phase 2 | 위치와 기간을 입력하면 날짜별 날씨를 나열한다. 비 오는 날이 30% 이상이면 대체 기간을 추천한다 | `feat/phase2-date-range` |
+| 단계 | 범위 | 브랜치 | 상태 |
+|---|---|---|---|
+| Phase 1 | 위치와 날짜 하나를 입력하면 그날의 날씨를 보여준다 | `feat/phase1-single-day` | 완료 |
+| Phase 2 | 위치와 기간을 입력하면 날짜별 날씨를 나열한다. 비 오는 날이 30% 이상이면 대체 기간을 추천한다 | `feat/phase2-date-range` | 완료 (2026-12-13, PR #3·#4) |
 
 ## 1. 결정 사항
 
@@ -194,5 +194,22 @@ Phase 1이 확인된 뒤 Phase 2를 시작한다.
 | 1 | `docs: refine phase 2 plan` | 이 문서의 4절 |
 | 2 | `feat: add trip date range` | 시작일·종료일 입력, 주소의 `start`/`end`, 날짜별 한 줄 목록과 요약 |
 | 3 | `feat: add alternative period recommendation logic` | `utils/recommend.js`와 단위 테스트 |
-| 4 | `feat: show alternative period recommendations` | 앞뒤 2주 조회, 추천 카드, 소개 페이지 설명 |
-| 5 | `docs: update README for phase 2` | 기능 소개와 화면 사진 |
+| 4 | `docs: load recommendation range only for rainy trips` | 4.3절 변경: 앞뒤 2주는 비가 많을 때만 받는다 (구현하면서 추가) |
+| 5 | `feat: show alternative period recommendations` | 앞뒤 2주 조회, 추천 카드, 소개 페이지 설명 |
+| 6 | `docs: update README for phase 2` | 기능 소개와 화면 사진 |
+
+**진행 결과 (2026-12-13)**
+- 같은 Phase 2 기능이 PR #2(`feat/trip-period-recommendation`)로도 따로 구현되어 먼저 머지됐다. 그 뒤 위 브랜치(PR #3)를 머지하면서 충돌이 났고, 충돌을 정리한 main은 빌드가 되지 않았다.
+- PR #4(`fix: repair phase 2 merge`)에서 main을 PR #3 구현으로 맞췄다. PR #2에서는 버튼 문구 "여행 날씨 확인"을 남겼다.
+- 앞으로는 작업을 시작하기 전과 PR을 올리기 전에 팀 저장소의 새 커밋과 열린 PR을 확인하고, 같은 기능은 한 사람이 맡는다. 충돌을 정리해 머지했으면 main에서 `npm run build`가 되는지 확인한다.
+
+### 정리 작업 단위
+
+Phase 2 뒤에 남은 작은 문제를 `refactor/cleanup-loose-ends` 브랜치에서 정리했다.
+
+| 순서 | 커밋 | 내용 |
+|---|---|---|
+| 1 | `fix: keep end date while typing start year` | 시작일 연도를 한 자리씩 입력하는 동안(`0002-12-20` 같은 값) 종료일이 덮어써지던 문제 |
+| 2 | `refactor: split metrics provider from hook` | ESLint 경고(Fast Refresh) 해결: `hooks/useMetrics.js`와 `components/MetricsProvider.jsx`로 나눔 |
+| 3 | `refactor: use constants in guide text` | 안내 문구의 숫자(16일, 10년, 1mm)를 `constants.js`·`FORECAST_DAYS` 값으로 |
+| 4 | `docs: record phase 2 results and cleanup` | 이 문서의 진행 결과와 정리 작업 기록 |

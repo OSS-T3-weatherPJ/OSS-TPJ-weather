@@ -1,3 +1,4 @@
+import { CLIMATE_YEARS } from '../constants';
 import { useTripWeather } from '../hooks/useTripWeather';
 import { isRainyDay } from '../utils/rain';
 import { AlternativePeriods } from './AlternativePeriods';
@@ -32,7 +33,8 @@ export function TripResult({ trip }) {
             />
             <p className='mb-0'>날씨를 불러오는 중이에요…</p>
             <p className='small text-body-secondary mb-0'>
-              먼 날짜는 과거 10년 기록을 모으느라 몇 초 걸릴 수 있어요.
+              먼 날짜는 과거 {CLIMATE_YEARS}년 기록을 모으느라 몇 초 걸릴 수
+              있어요.
             </p>
           </div>
         </div>
