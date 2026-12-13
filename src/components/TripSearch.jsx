@@ -6,7 +6,7 @@ import { TripForm } from './TripForm';
  * 여행 정보 입력 카드. 제출하면 결과 페이지(/weather?...)로 이동한다.
  * 검색 페이지와 결과 페이지가 함께 쓴다.
  */
-export function TripSearch({ initialPlace, initialStartDate = '', initialEndDate = initialStartDate, }) {
+export function TripSearch({ initialPlace, initialStartDate, initialEndDate }) {
   const navigate = useNavigate();
 
   const handleSubmit = (trip) => {

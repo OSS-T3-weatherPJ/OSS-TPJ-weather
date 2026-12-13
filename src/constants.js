@@ -15,11 +15,14 @@ export const RAINY_PROBABILITY_THRESHOLD = 50;
 /** 날짜 입력에서 고를 수 있는 가장 먼 날 (오늘부터 며칠 뒤) */
 export const MAX_DAYS_AHEAD = 365;
 
-/** 한 번에 입력할 수 있는 여행 기간의 최대 일수 */
+/** 한 번에 볼 수 있는 가장 긴 여행 기간(일) */
 export const MAX_TRIP_DAYS = 30;
 
-/** 대체 기간을 찾을 때 원래 여행 앞뒤로 탐색할 날짜 수 */
-export const RECOMMENDATION_WINDOW_DAYS = 14;
+/** 여행 기간 중 비 오는 날이 이 비율(%) 이상이면 대체 기간을 추천한다 */
+export const RAINY_TRIP_PERCENT = 30;
 
-/** 대체 기간 추천을 시작하는 비 오는 날의 최소 비율 */
-export const RAINY_DAYS_RATIO_THRESHOLD = 0.3;
+/** 대체 기간을 찾는 범위: 여행 기간 앞뒤로 며칠까지 */
+export const RECOMMEND_RANGE_DAYS = 14;
+
+/** 추천하는 대체 기간 수 */
+export const RECOMMEND_COUNT = 3;

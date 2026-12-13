@@ -3,8 +3,12 @@ import {
   APP_NAME,
   CLIMATE_YEARS,
   MAX_DAYS_AHEAD,
+  MAX_TRIP_DAYS,
   RAIN_MM_THRESHOLD,
   RAINY_PROBABILITY_THRESHOLD,
+  RAINY_TRIP_PERCENT,
+  RECOMMEND_COUNT,
+  RECOMMEND_RANGE_DAYS,
   REPO_URL,
 } from '../constants';
 import { FORECAST_DAYS } from '../services/weather';
@@ -19,8 +23,9 @@ export function AboutPage() {
       <div className='card-body p-4'>
         <h2 className='fs-3 fw-bold mb-3'>{APP_NAME} 소개</h2>
         <p>
-          여행지와 날짜를 입력하면 그날의 날씨를 미리 알려주는 서비스예요.
-          오늘부터 {MAX_DAYS_AHEAD}일 안의 날짜를 볼 수 있어요.
+          여행지와 기간을 입력하면 날짜별 날씨를 미리 알려주는 서비스예요.
+          오늘부터 {MAX_DAYS_AHEAD}일 안에서 한 번에 최대 {MAX_TRIP_DAYS}일까지
+          볼 수 있어요.
         </p>
 
         <h3 className='fs-5 fw-bold mt-4'>날씨를 구하는 방법</h3>
@@ -60,6 +65,29 @@ export function AboutPage() {
           <dt>비 오는 날</dt>
           <dd>비 올 확률이 {RAINY_PROBABILITY_THRESHOLD}% 이상인 날이에요.</dd>
         </dl>
+
+        <h3 className='fs-5 fw-bold mt-4'>비가 적은 다른 기간 추천</h3>
+        <p className='mb-1'>
+          여행 기간 중 비 오는 날이 {RAINY_TRIP_PERCENT}% 이상이면, 앞뒤{' '}
+          {RECOMMEND_RANGE_DAYS}일 안에서 길이가 같은 다른 기간을 찾아 줘요.
+        </p>
+        <ul>
+          <li>
+            비 오는 날이 {RAINY_TRIP_PERCENT}% 미만인 기간을 원래 날짜와 가까운
+            순서로 최대 {RECOMMEND_COUNT}개 보여줘요.
+          </li>
+          <li>
+            옮긴 날 수가 같으면 비 오는 날이 적은 기간, 평균 비 올 확률이 낮은
+            기간, 날짜가 이른 기간 순서예요.
+          </li>
+          <li>
+            그런 기간이 없으면 원래보다 비 오는 날이 적은 기간 중 가장 적은
+            기간을 참고로 보여줘요.
+          </li>
+          <li>
+            오늘 이전과 오늘부터 {MAX_DAYS_AHEAD}일 뒤 이후의 날짜는 찾지 않아요.
+          </li>
+        </ul>
 
         <h3 className='fs-5 fw-bold mt-4'>여행지 검색</h3>
         <p>

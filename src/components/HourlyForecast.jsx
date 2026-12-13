@@ -1,13 +1,14 @@
 import { WiRaindrop } from 'react-icons/wi';
 import { describeWeather } from '../utils/weatherCode';
 
-export function HourlyForecast({ hours }) {
+/** title을 null로 주면 제목 없이 보여준다(날짜별 목록의 상세처럼 이미 날짜가 보이는 곳). */
+export function HourlyForecast({ hours, title = '시간대별 날씨' }) {
   if (!hours?.length) return null;
 
   // 좁은 화면은 한 줄에 4칸(col-3), sm 이상은 8칸을 같은 너비(col-sm)로 나눈다.
   return (
-    <section>
-      <h3 className='fs-5 fw-bold mb-3'>시간대별 날씨</h3>
+    <section aria-label={title ? undefined : '시간대별 날씨'}>
+      {title && <h3 className='fs-5 fw-bold mb-3'>{title}</h3>}
       <ol className='row g-2 list-unstyled mb-0'>
         {hours.map((hour) => {
           const { label, Icon } = describeWeather(hour.weatherCode);
