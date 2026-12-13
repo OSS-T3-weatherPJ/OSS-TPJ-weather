@@ -26,3 +26,6 @@ export const RECOMMEND_RANGE_DAYS = 14;
 
 /** 추천하는 대체 기간 수 */
 export const RECOMMEND_COUNT = 3;
+
+/** 한 여행에 넣을 수 있는 여행지 수. 여행지마다 최소 하루를 머문다 */
+export const MAX_DESTINATIONS = 4;
