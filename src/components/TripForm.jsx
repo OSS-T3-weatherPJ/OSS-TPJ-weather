@@ -69,7 +69,14 @@ export function TripForm({
     setInputs((values) => {
       const next = { ...values, [name]: value };
       // 시작일을 바꿨는데 종료일이 비었거나 기간에 맞지 않으면 종료일을 시작일로 맞춘다.
-      if (name === 'startDate' && value && !fitsTrip(value, values.endDate)) {
+      // 연도를 한 자리씩 입력하는 동안에는 0002-12-20처럼 고를 수 없는 날짜가 잠깐 들어온다.
+      // 그 값으로 종료일을 덮어쓰지 않도록, 고를 수 있는 시작일일 때만 맞춘다.
+      const selectable = value >= today && value <= maxDate;
+      if (
+        name === 'startDate' &&
+        selectable &&
+        !fitsTrip(value, values.endDate)
+      ) {
         next.endDate = value;
       }
       return next;
