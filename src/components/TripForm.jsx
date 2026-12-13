@@ -56,7 +56,6 @@ export function TripForm({
   const endRef = useRef(null);
   const { place, startDate, endDate } = inputs;
 
-  const { place, startDate, endDate } = inputs;
   const today = todayISO();
   const maxDate = addDays(today, MAX_DAYS_AHEAD);
   // 종료일 칸은 시작일부터 MAX_TRIP_DAYS일 안, 그리고 오늘부터 MAX_DAYS_AHEAD일 안에서 고른다.
@@ -82,9 +81,10 @@ export function TripForm({
     );
   };
 
+  // 여행지는 글자가 아니라 목록에서 고른 장소 객체라서 LocationSearch가 따로 알려준다.
   const handlePlaceSelect = (selected) => {
     setInputs((values) => ({ ...values, place: selected }));
-    if (selected) setErrors((previous) => ({ ...previous, place: '' }));
+    if (selected) setErrors((prev) => ({ ...prev, place: '' }));
   };
 
   const handleSubmit = (e) => {
@@ -159,6 +159,7 @@ export function TripForm({
           aria-invalid={!!errors.place}
           aria-describedby={errors.place ? 'trip-location-error' : undefined}
         />
+        {/* 입력창이 자동완성 상자 안에 있어서 d-block으로 직접 보이게 한다. */}
         {errors.place && (
           <div id='trip-location-error' className='invalid-feedback d-block'>
             {errors.place}
