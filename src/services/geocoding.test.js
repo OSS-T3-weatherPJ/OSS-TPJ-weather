@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import axios from 'axios';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   describePlace,
-  mergePlaces,
   normalizeOpenMeteoResult,
   normalizePhotonFeature,
+  regionOf,
+  searchPlaces,
 } from './geocoding';
 
 const photonFeature = (properties, [longitude, latitude]) => ({
@@ -92,57 +94,70 @@ describe('normalizeOpenMeteoResult', () => {
   });
 });
 
-describe('mergePlaces', () => {
-  it('다른 서비스가 준 같은 장소는 하나로 합치고 한글 이름을 남긴다', () => {
-    const merged = mergePlaces(
-      [place({ name: '大阪市', countryCode: 'JP', latitude: 34.69, longitude: 135.5 })],
-      [
-        place({
-          name: '오사카 시',
-          source: 'open-meteo',
-          countryCode: 'JP',
-          latitude: 34.7,
-          longitude: 135.51,
-        }),
-      ],
-    );
-
-    expect(merged.map((p) => p.name)).toEqual(['오사카 시']);
+describe('searchPlaces', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
-  it('같은 서비스 안에서는 이름이 다르면 가까워도 따로 남긴다', () => {
-    const merged = mergePlaces([
-      place({ name: '서울특별시', latitude: 37.567, longitude: 126.978 }),
-      place({ name: '서울 도심', rank: 3, latitude: 37.57, longitude: 126.98 }),
-    ]);
-
-    expect(merged.map((p) => p.name)).toEqual(['서울특별시', '서울 도심']);
-  });
-
-  it('나라가 다르면 합치지 않는다', () => {
-    const merged = mergePlaces(
-      [place({ name: 'A', countryCode: 'KR', latitude: 37, longitude: 127 })],
-      [place({ name: 'B', source: 'open-meteo', countryCode: 'KP', latitude: 37, longitude: 127 })],
-    );
-
-    expect(merged).toHaveLength(2);
-  });
-
-  it('순위가 높은 장소부터, 같은 순위는 받은 순서대로 최대 6개를 보여준다', () => {
-    const villages = Array.from({ length: 6 }, (_, i) =>
-      place({ name: `마을${i}`, rank: 3, latitude: 30 + i, longitude: 120 }),
-    );
-    const city = place({
-      name: '오사카 시',
-      source: 'open-meteo',
-      countryCode: 'JP',
-      latitude: 34.69,
-      longitude: 135.5,
+  it('대한민국은 Photon 한 곳에만 나라를 정해서 묻는다', async () => {
+    const get = vi.spyOn(axios, 'get').mockResolvedValue({
+      data: {
+        features: [
+          photonFeature(
+            { name: '경주시', osm_value: 'city', countrycode: 'kr' },
+            [129.22, 35.85],
+          ),
+        ],
+      },
     });
 
-    const merged = mergePlaces(villages, [city]);
+    const places = await searchPlaces('경주', 'KR');
 
-    expect(merged.map((p) => p.name)).toEqual([
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(get.mock.calls[0][0]).toContain('photon');
+    expect(get.mock.calls[0][1].params).toMatchObject({
+      q: '경주',
+      countrycode: 'KR',
+    });
+    expect(places.map((p) => p.name)).toEqual(['경주시']);
+  });
+
+  it('다른 나라는 Open-Meteo 한 곳에만 나라를 정해서 묻는다', async () => {
+    const get = vi.spyOn(axios, 'get').mockResolvedValue({ data: {} });
+
+    expect(await searchPlaces('하코네', 'JP')).toEqual([]);
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(get.mock.calls[0][0]).toContain('open-meteo');
+    expect(get.mock.calls[0][1].params).toMatchObject({
+      name: '하코네',
+      countryCode: 'JP',
+    });
+  });
+
+  it('순위가 높은 장소부터, 같은 순위는 받은 순서대로 최대 6개를 보여준다', async () => {
+    const village = (i) => ({
+      id: i,
+      name: `마을${i}`,
+      feature_code: 'PPL',
+      country_code: 'JP',
+    });
+    vi.spyOn(axios, 'get').mockResolvedValue({
+      data: {
+        results: [
+          ...Array.from({ length: 6 }, (_, i) => village(i)),
+          {
+            id: 9,
+            name: '오사카 시',
+            feature_code: 'PPLA',
+            country_code: 'JP',
+          },
+        ],
+      },
+    });
+
+    const places = await searchPlaces('오사카', 'JP');
+
+    expect(places.map((p) => p.name)).toEqual([
       '오사카 시',
       '마을0',
       '마을1',
@@ -153,7 +168,16 @@ describe('mergePlaces', () => {
   });
 });
 
-describe('describePlace', () => {
+describe('regionOf, describePlace', () => {
+  it('이름과 같은 지역은 빼고 지역만 보여준다', () => {
+    expect(regionOf(place({ name: '경주시', region: '경상북도' }))).toBe(
+      '경상북도',
+    );
+    expect(regionOf(place({ name: '부산광역시', region: '부산광역시' }))).toBe(
+      '',
+    );
+  });
+
   it('지역과 나라를 이어 쓰고, 이름과 같은 지역은 뺀다', () => {
     expect(describePlace(place({ name: '경주시', region: '경상북도' }))).toBe(
       '경상북도, 대한민국',

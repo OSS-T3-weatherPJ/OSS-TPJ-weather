@@ -3,28 +3,30 @@
 여행지와 기간을 입력하면 **날짜별 날씨를 미리 알려주고**, 비 오는 날이 많으면 **앞뒤 2주 안에서 비가 적은 다른 기간을 추천**하는 웹 서비스입니다.
 16일 안의 날짜는 일기예보로, 그보다 먼 날짜는 과거 10년 동안의 실제 기록으로 날씨를 예상합니다.
 
-<img src="./assets/screenshot-recommend.png" alt="파리 이틀 여행이 모두 비 오는 날이라 앞뒤의 비 없는 기간 3개를 추천한 화면" width="560"/>
+<img src="./assets/screenshot-recommend.png" alt="프랑스 파리의 이틀 여행이 모두 비 오는 날이라 앞뒤의 비 없는 기간 3개를 추천한 화면" width="560"/>
 
 ## 주요 기능
 
-- **여행지 검색:** 국내(서울, 경주, 제주시)와 해외(오사카, 다낭, 파리) 모두 한국어로 검색하고 자동완성됩니다. 키보드(↑↓, Enter, Esc)로도 고를 수 있습니다.
+- **나라 → 지역 검색:** 나라를 먼저 고르고, 그 나라 안에서 지역을 찾습니다. 나라는 한국어·영어·코드(`일본`, `japan`, `JP`)로 찾고, 칸이 비어 있으면 자주 가는 나라를 먼저 보여줍니다. 지역은 국내(서울, 경주, 제주시)와 해외(오사카, 다낭, 파리) 모두 한국어로 자동완성되고, 한글 이름이 없는 해외 지명은 영문(`Kyoto`)으로 찾을 수 있습니다. 키보드(↑↓, Enter, Esc)로도 고를 수 있습니다.
 - **여행 기간 (최대 30일):** 시작일과 종료일을 고르면 "5일 중 비 오는 날 1일 (20%)"처럼 요약하고, 날짜별 날씨를 한 줄씩 보여줍니다. 비 오는 날(비 올 확률 50% 이상)은 색으로 강조하고, 줄을 누르면 강수량·풍속·3시간 간격 날씨가 펼쳐집니다. 하루 여행은 큰 카드로 보여줍니다.
 - **비가 적은 다른 기간 추천:** 비 오는 날이 30% 이상이면 앞뒤 14일 안에서 길이가 같은 기간 중 비 오는 날이 30% 미만인 기간을 원래 날짜와 가까운 순서로 3개까지 추천합니다. `[이 기간으로 보기]`를 누르면 그 기간의 결과로 바로 이동하고, 뒤로 가기로 돌아올 수 있습니다.
 - **예보 (오늘부터 16일):** 날씨, 최고/최저 기온, 비 올 확률, 강수량, 최대 풍속과 3시간 간격 날씨를 보여줍니다.
 - **통계 기반 예상 (그 이후):** 과거 10년 같은 날짜의 기록으로 비 올 확률과 평균 기온을 계산합니다. 화면에 `통계`(하루 여행은 `과거 10년 통계`)라고 표시해 예보와 구분합니다.
-- **공유할 수 있는 결과 주소:** 결과 화면 주소에 여행지와 기간이 들어 있어서, 새로고침하거나 링크를 보내도 같은 결과가 나옵니다. 지난 날짜이거나 망가진 링크면 안내를 띄우고 다시 고르게 합니다. 날짜 하나만 있던 예전 주소(`date=`)는 하루 여행으로 엽니다.
+- **공유할 수 있는 결과 주소:** 결과 화면 주소에 여행지와 기간이 들어 있어서, 새로고침하거나 링크를 보내도 같은 결과가 나옵니다. 지난 날짜이거나 망가진 링크면 안내를 띄우고 다시 고르게 합니다. 날짜 하나만 있던 예전 주소(`date=`)는 하루 여행으로 열고, 나라 코드(`cc`)가 없는 예전 주소는 나라 이름으로 나라 칸을 채웁니다.
 - **화면 설정:** °C/°F 전환과 다크모드를 지원하고, 설정은 브라우저에 저장됩니다.
+
+<img src="./assets/screenshot-search.png" alt="나라 칸에서 대한민국을 고르고 지역 칸에 제주를 입력해 제주시, 제주특별자치도, 제주도가 지역과 함께 나온 화면" width="560"/>
 
 | 먼 날짜: 통계 기반 예상 | 모바일 · 다크모드 |
 |---|---|
-| <img src="./assets/screenshot-climate.png" alt="경주시의 60일 뒤 5일 여행을 과거 10년 통계로 예상하고 첫날을 펼친 화면" width="420"/> | <img src="./assets/screenshot-mobile-dark.png" alt="모바일 다크모드에서 본 도쿄 5일 여행, 첫날의 3시간 간격 날씨를 펼친 화면" width="220"/> |
+| <img src="./assets/screenshot-climate.png" alt="대한민국 경주시의 60일 뒤 5일 여행을 과거 10년 통계로 예상하고 첫날을 펼친 화면" width="420"/> | <img src="./assets/screenshot-mobile-dark.png" alt="모바일 다크모드에서 본 일본 도쿄 5일 여행, 비 오는 첫날의 3시간 간격 날씨를 펼친 화면" width="220"/> |
 
 ### 화면 구성
 
 | 주소 | 화면 |
 |---|---|
 | `/` | 여행지와 기간 입력 |
-| `/weather?name=경주시&lat=35.8557&lon=129.2249&start=2026-12-10&end=2026-12-14` | 날씨 결과와 추천 (실제 주소에는 `region`, `country`도 들어갑니다) |
+| `/weather?name=경주시&lat=35.8557&lon=129.2249&start=2026-12-10&end=2026-12-14` | 날씨 결과와 추천 (실제 주소에는 `region`, `country`, `cc`(나라 코드)도 들어갑니다) |
 | `/about` | 서비스 소개, 날씨 계산 방식, 데이터 출처 |
 | 그 밖의 주소 | 404 안내 |
 
@@ -37,7 +39,7 @@
 
 - 2월 29일은 평년에는 2월 28일 기록을 씁니다.
 - 과거 기록 API는 같은 IP의 동시 요청이 많으면 거절합니다. 그래서 연도별 요청을 동시에 4개까지만 보내고, 거절되면 다시 시도합니다. 먼 날짜는 조회에 2~5초쯤 걸립니다.
-- 지명 검색은 [Photon](https://photon.komoot.io/)(국내 지명에 강함)과 [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api)(해외 지명에 강함)을 동시에 조회해 합칩니다. 자세한 이유는 [docs/PLAN.md](docs/PLAN.md) 2절에 있습니다.
+- 지명 검색은 고른 나라에 따라 서비스 하나만 부릅니다. 대한민국은 [Photon](https://photon.komoot.io/)(국내 지명에 강함), 다른 나라는 [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api)(해외 지명을 한국어로 찾음)으로 찾고, 두 서비스 모두 고른 나라 안의 결과만 받습니다. 자세한 이유는 [docs/PLAN.md](docs/PLAN.md) 6.1절에 있습니다.
 
 ## 다른 기간은 이렇게 고릅니다
 
@@ -87,7 +89,7 @@ Google Analytics를 쓰려면 `.env.example`을 참고해 `.env.local`에 `VITE_
 [postman/travel-weather.postman_collection.json](postman/travel-weather.postman_collection.json)은 앱이 쓰는 외부 API 4개(Open-Meteo 예보·과거 기록, Photon, Open-Meteo Geocoding)를 앱과 같은 파라미터로 호출합니다. 요청마다 다음을 검사합니다.
 
 - 상태 코드와 응답 헤더: JSON 응답인지, 브라우저에서 부를 수 있는지(CORS)
-- 응답 본문: 앱이 쓰는 필드가 있는지, 값의 개수와 범위가 맞는지 (예: 예보 16일치, 첫날이 여행지 시간대의 오늘)
+- 응답 본문: 앱이 쓰는 필드가 있는지, 값의 개수와 범위가 맞는지 (예: 예보 16일치, 첫날이 여행지 시간대의 오늘, 검색 결과가 모두 고른 나라 안)
 - 오류와 빈 결과: 잘못된 좌표는 400, 검색 결과가 없으면 `results` 키가 빠짐
 
 [Postman CLI](https://learning.postman.com/docs/postman-cli/postman-cli-installation/)를 설치한 뒤 `npm run test:api`로 실행합니다. 로그인은 필요 없습니다. Postman 앱에서는 Import로 이 파일을 열면 요청을 하나씩 보내 볼 수 있습니다.
@@ -101,11 +103,11 @@ React 18 · React Router 6 · Vite 5 · Bootstrap 5 · Axios · React Icons · V
 ```
 src/
 ├── pages/        페이지: HomePage(/), WeatherPage(/weather), AboutPage(/about), NotFoundPage
-├── components/   화면 조각: Layout(헤더·푸터), TripSearch·TripForm(입력), TripResult(결과),
-│                 DayWeatherCard(하루), TripDayList(날짜별 목록), AlternativePeriods(추천) 등
+├── components/   화면 조각: Layout(헤더·푸터), TripSearch·TripForm(입력), CountrySearch·LocationSearch(나라·지역 자동완성),
+│                 TripResult(결과), DayWeatherCard(하루), TripDayList(날짜별 목록), AlternativePeriods(추천) 등
 ├── hooks/        데이터 조회(useTripWeather, usePlaceSearch)와 단위 설정(useMetrics)
 ├── services/     외부 API 호출: weather.js(예보·과거 기록), geocoding.js(지명 검색)
-├── utils/        날짜·통계 계산, 비 판정(rain), 다른 기간 추천(recommend), 주소 파라미터(tripParams) 등 순수 함수
+├── utils/        날짜·통계 계산, 비 판정(rain), 다른 기간 추천(recommend), 나라 목록(countries), 주소 파라미터(tripParams) 등 순수 함수
 └── constants.js  기준값 (통계 연도 수, 비 판정 기준, 추천 범위 등)
 postman/          외부 API 테스트 컬렉션
 docs/PLAN.md      구현 계획과 결정 사항
@@ -118,6 +120,8 @@ vercel.json       Vercel 설정
 
 - [x] **Phase 1:** 여행지와 날짜 하나 → 그날의 날씨
 - [x] **Phase 2:** 여행 기간 → 날짜별 날씨 목록. 비 오는 날(비 올 확률 50% 이상)이 30% 이상이면 앞뒤 2주 안에서 대체 기간을 추천
+- [x] **Phase 3:** 여행지 검색을 나라 → 지역 두 칸으로 나누고, 나라에 맞는 검색 서비스 하나만 호출
+- [ ] **Phase 4:** 여러 여행지 일정. 전체 기간을 여행지끼리 나눠 쓰고, 비가 적어지게 여행지별 일수를 추천
 
 자세한 계획은 [docs/PLAN.md](docs/PLAN.md)에 있습니다.
 
