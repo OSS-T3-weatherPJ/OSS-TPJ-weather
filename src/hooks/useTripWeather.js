@@ -7,6 +7,23 @@ const HOUR_MS = 60 * 60 * 1000;
 const weatherCache = createCache({ ttlMs: HOUR_MS });
 
 /**
+ * 한 여행지의 기간 날씨를 받는다. 같은 여행지·기간·단위는 1시간 동안 저장해 둔 값을 다시 쓴다.
+ * 여러 여행지 일정(useItineraryWeather)도 같은 저장소를 써서, 여행지를 더해도 이미 받은 곳은 다시 받지 않는다.
+ */
+export function loadTripWeather({ place, startDate, endDate }, units) {
+  const key = [place.latitude, place.longitude, startDate, endDate, units].join();
+  return weatherCache(key, () =>
+    getDailyWeather({
+      latitude: place.latitude,
+      longitude: place.longitude,
+      startDate,
+      endDate,
+      units,
+    }),
+  );
+}
+
+/**
  * trip: { place, startDate, endDate } | null
  * 날짜별 DayWeather 목록을 가져온다. trip이 없으면 요청하지 않는다.
  *
@@ -26,23 +43,13 @@ export function useTripWeather(trip) {
     if (!trip) return;
 
     let ignore = false;
-    const { place, startDate, endDate } = trip;
-    const key = [place.latitude, place.longitude, startDate, endDate, units].join();
 
     const loadWeather = async () => {
       setLoading(true);
       setError(null);
       setDays(null);
       try {
-        const result = await weatherCache(key, () =>
-          getDailyWeather({
-            latitude: place.latitude,
-            longitude: place.longitude,
-            startDate,
-            endDate,
-            units,
-          }),
-        );
+        const result = await loadTripWeather(trip, units);
         if (!ignore) setDays(result);
       } catch (err) {
         if (!ignore) setError(err);

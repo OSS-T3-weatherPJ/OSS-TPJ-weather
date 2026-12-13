@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { AddDestination } from '../components/AddDestination';
+import { ItineraryResult } from '../components/ItineraryResult';
 import { TripResult } from '../components/TripResult';
 import { TripSearch } from '../components/TripSearch';
 import { parseTripParams } from '../utils/tripParams';
@@ -7,6 +9,7 @@ import { parseTripParams } from '../utils/tripParams';
 /**
  * 결과 화면(/weather?name=…&lat=…&lon=…&start=…&end=…).
  * 여행 정보를 주소에서 읽기 때문에 새로고침하거나 링크를 공유해도 같은 결과가 나온다.
+ * 여행지가 한 곳이면 날짜별 결과(TripResult)를, 여러 곳이면 일정 결과(ItineraryResult)를 보여준다.
  */
 export function WeatherPage() {
   const [searchParams] = useSearchParams();
@@ -16,13 +19,14 @@ export function WeatherPage() {
   // 렌더링마다 새 객체를 만들면 useTripWeather의 useEffect가 계속 다시 실행된다.
   const {
     place,
+    places,
     startDate,
     endDate,
     error: addressError,
   } = useMemo(() => parseTripParams(new URLSearchParams(query)), [query]);
   const trip = useMemo(
-    () => (addressError ? null : { place, startDate, endDate }),
-    [place, startDate, endDate, addressError],
+    () => (addressError ? null : { place, places, startDate, endDate }),
+    [place, places, startDate, endDate, addressError],
   );
 
   return (
@@ -34,6 +38,7 @@ export function WeatherPage() {
         initialPlace={place}
         initialStartDate={startDate}
         initialEndDate={endDate}
+        otherPlaces={places.slice(1)}
       />
 
       {addressError && (
@@ -42,7 +47,28 @@ export function WeatherPage() {
         </div>
       )}
 
-      {trip && <TripResult key={`result:${query}`} trip={trip} />}
+      {trip && places.length === 1 && (
+        <>
+          <section
+            key={`add:${query}`}
+            className='card border-0 shadow-sm'
+            aria-label='여행지 추가'
+          >
+            <div className='card-body px-4 py-3'>
+              <AddDestination
+                places={places}
+                startDate={startDate}
+                endDate={endDate}
+              />
+            </div>
+          </section>
+          <TripResult key={`result:${query}`} trip={trip} />
+        </>
+      )}
+
+      {trip && places.length > 1 && (
+        <ItineraryResult key={`itinerary:${query}`} trip={trip} />
+      )}
     </div>
   );
 }

@@ -22,11 +22,11 @@ function dateError(validity, messages) {
   return '날짜를 다시 확인해 주세요.';
 }
 
-/** 종료일이 시작일부터 MAX_TRIP_DAYS일 안에 있는지 */
-function fitsTrip(startDate, endDate) {
+/** 종료일이 시작일부터 minDays일 이상, MAX_TRIP_DAYS일 안에 있는지 */
+function fitsTrip(startDate, endDate, minDays) {
   return (
     !!endDate &&
-    endDate >= startDate &&
+    endDate >= addDays(startDate, minDays - 1) &&
     diffDays(startDate, endDate) < MAX_TRIP_DAYS
   );
 }
@@ -38,11 +38,13 @@ function fitsTrip(startDate, endDate) {
  * 버튼은 항상 누를 수 있고, 제출할 때 검사해서 틀린 칸 아래에 안내를 띄우고 그 칸에 focus한다.
  * initialPlace, initialStartDate, initialEndDate: 결과 페이지에서 주소의 여행 정보로 폼을 미리 채울 때 쓴다.
  * 나라는 initialPlace.countryCode로 채우고, 나라를 모르면(옛 링크) 나라와 지역을 모두 비워서 다시 고르게 한다.
+ * minTripDays: 여행 기간의 최소 일수. 여행지가 여러 곳이면 여행지마다 하루 이상 머물도록 여행지 수를 넘긴다.
  */
 export function TripForm({
   initialPlace = null,
   initialStartDate = '',
   initialEndDate = '',
+  minTripDays = 1,
   onSubmit,
 }) {
   const [inputs, setInputs] = useState(() => {
@@ -73,21 +75,23 @@ export function TripForm({
     ? addDays(startDate, MAX_TRIP_DAYS - 1)
     : maxDate;
   const endMax = tripLastDate < maxDate ? tripLastDate : maxDate;
+  const endMin = addDays(startDate || today, minTripDays - 1);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setInputs((values) => {
       const next = { ...values, [name]: value };
-      // 시작일을 바꿨는데 종료일이 비었거나 기간에 맞지 않으면 종료일을 시작일로 맞춘다.
+      // 시작일을 바꿨는데 종료일이 비었거나 기간에 맞지 않으면 종료일을 가장 짧은 기간에 맞춘다
+      // (여행지가 한 곳이면 시작일, 여러 곳이면 여행지 수만큼의 날).
       // 연도를 한 자리씩 입력하는 동안에는 0002-12-20처럼 고를 수 없는 날짜가 잠깐 들어온다.
       // 그 값으로 종료일을 덮어쓰지 않도록, 고를 수 있는 시작일일 때만 맞춘다.
       const selectable = value >= today && value <= maxDate;
       if (
         name === 'startDate' &&
         selectable &&
-        !fitsTrip(value, values.endDate)
+        !fitsTrip(value, values.endDate, minTripDays)
       ) {
-        next.endDate = value;
+        next.endDate = addDays(value, minTripDays - 1);
       }
       return next;
     });
@@ -134,9 +138,12 @@ export function TripForm({
         ? ''
         : dateError(endInput.validity, {
             missing: '종료일을 골라 주세요.',
-            underflow: startDate
-              ? '시작일이나 그 이후 날짜를 골라 주세요.'
-              : '오늘이나 그 이후 날짜를 골라 주세요.',
+            underflow:
+              minTripDays > 1
+                ? `여행지가 ${minTripDays}곳이라 시작일부터 ${minTripDays}일 이상이어야 해요. 여행지마다 하루 이상 머물러요.`
+                : startDate
+                  ? '시작일이나 그 이후 날짜를 골라 주세요.'
+                  : '오늘이나 그 이후 날짜를 골라 주세요.',
             overflow:
               endMax === tripLastDate
                 ? `여행 기간은 최대 ${MAX_TRIP_DAYS}일이에요. 시작일부터 ${MAX_TRIP_DAYS}일 안의 날짜를 골라 주세요.`
@@ -259,7 +266,7 @@ export function TripForm({
           type='date'
           required
           className={`form-control ${errors.endDate ? 'is-invalid' : ''}`}
-          min={startDate || today}
+          min={endMin}
           max={endMax}
           value={endDate}
           onChange={handleChange}
@@ -272,7 +279,9 @@ export function TripForm({
           </div>
         ) : (
           <div id='trip-end-help' className='form-text'>
-            하루 여행은 시작일과 같게
+            {minTripDays > 1
+              ? `여행지 ${minTripDays}곳: ${minTripDays}일 이상`
+              : '하루 여행은 시작일과 같게'}
           </div>
         )}
       </div>
