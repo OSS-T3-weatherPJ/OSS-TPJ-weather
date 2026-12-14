@@ -3,6 +3,7 @@ import {
   APP_NAME,
   CLIMATE_YEARS,
   MAX_DAYS_AHEAD,
+  MAX_DESTINATIONS,
   MAX_TRIP_DAYS,
   RAIN_MM_THRESHOLD,
   RAINY_PROBABILITY_THRESHOLD,
@@ -25,7 +26,7 @@ export function AboutPage() {
         <p>
           여행지와 기간을 입력하면 날짜별 날씨를 미리 알려주는 서비스예요.
           오늘부터 {MAX_DAYS_AHEAD}일 안에서 한 번에 최대 {MAX_TRIP_DAYS}일까지
-          볼 수 있어요.
+          볼 수 있어요. 여러 도시를 도는 여행이면 여행지별 일수도 나눠 줘요.
         </p>
 
         <h3 className='fs-5 fw-bold mt-4'>날씨를 구하는 방법</h3>
@@ -86,6 +87,32 @@ export function AboutPage() {
           </li>
           <li>
             오늘 이전과 오늘부터 {MAX_DAYS_AHEAD}일 뒤 이후의 날짜는 찾지 않아요.
+          </li>
+          <li>여행지가 한 곳일 때만 찾아요.</li>
+        </ul>
+
+        <h3 className='fs-5 fw-bold mt-4'>여러 여행지 일정</h3>
+        <p className='mb-1'>
+          결과 화면에서 여행지를 최대 {MAX_DESTINATIONS}곳까지 더할 수 있어요.
+          전체 여행 기간은 그대로 두고 여행지끼리 나눠 써요.
+        </p>
+        <ul>
+          <li>
+            가는 순서는 추가한 순서 그대로예요. 여행지마다 하루 이상 머물고,
+            이동하는 날은 도착하는 여행지의 날로 세요.
+          </li>
+          <li>
+            나눌 수 있는 모든 경우 중 비 오는 날이 가장 적은 나눔을 추천해요. 비
+            오는 날 수가 같으면 평균 비 올 확률이 낮은 나눔, 일수가 고르게 나뉜
+            나눔 순서예요.
+          </li>
+          <li>
+            이동하는 날을 하루씩 옮겨 직접 조정할 수 있어요. 추천 나눔보다 비
+            오는 날이 며칠 많은지 바로 알려줘요.
+          </li>
+          <li>
+            날씨는 여행지마다 한 곳씩 차례로 받아요. 먼 날짜는 여행지마다 몇 초
+            걸릴 수 있어요.
           </li>
         </ul>
 
