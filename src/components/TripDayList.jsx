@@ -111,14 +111,18 @@ function DayRow({ day, open, onToggle }) {
 /**
  * 여러 날 여행의 결과: 요약, 비가 많을 때의 대체 기간 추천, 날짜별 한 줄 목록.
  * 펼친 날짜는 배열 state로 관리한다(수업 예제처럼 배열을 직접 바꾸지 않고 새 배열을 만든다).
+ *
+ * 여러 여행지 일정에서는 여행지마다 자기 구간(days)으로 하나씩 쓴다.
+ * 대체 기간 추천은 여행지가 한 곳일 때만 보여주므로, 여러 여행지 일정에서는 showAlternatives를 끈다.
  */
-export function TripDayList({ place, days }) {
+export function TripDayList({ place, days, showAlternatives = true }) {
   const { metrics } = useMetrics();
   const [openDates, setOpenDates] = useState([]);
   const { total, rainy, percent } = summarizeRain(days);
   const startDate = days[0].date;
   const endDate = days[days.length - 1].date;
   const rainyTrip = isRainyTrip(rainy, total);
+  const recommend = rainyTrip && showAlternatives;
 
   const toggle = (date) => {
     setOpenDates((prev) =>
@@ -148,7 +152,7 @@ export function TripDayList({ place, days }) {
             </p>
           )}
         </div>
-        {rainyTrip && (
+        {recommend && (
           <AlternativePeriods
             place={place}
             startDate={startDate}

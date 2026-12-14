@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAX_DESTINATIONS } from '../constants';
 import { parseTripParams, tripToSearchParams } from './tripParams';
 
 const TODAY = '2026-12-03';
@@ -150,5 +151,113 @@ describe('parseTripParams', () => {
     expect(parse(`${BASE}&start=2026-12-03&end=2026-12-03`).error).toBeNull();
     expect(parse(`${BASE}&start=2027-12-03&end=2027-12-03`).error).toBeNull();
     expect(parse(`${BASE}&start=2026-12-06&end=2027-01-04`).error).toBeNull();
+  });
+});
+
+describe('여러 여행지 주소', () => {
+  const osaka = {
+    name: '오사카 시',
+    region: '오사카 부',
+    country: '일본',
+    countryCode: 'JP',
+    latitude: 34.6937,
+    longitude: 135.5022,
+  };
+  const busan = {
+    name: '부산광역시',
+    region: '',
+    country: '대한민국',
+    countryCode: 'KR',
+    latitude: 35.1796,
+    longitude: 129.0756,
+  };
+  const START = '2026-12-06';
+  const END = '2026-12-10';
+  const query = (places, moves) =>
+    tripToSearchParams({ places, startDate: START, endDate: END, moves });
+
+  it('여행지마다 모든 키를 순서대로 넣고, 다시 읽으면 같은 여행이 된다', () => {
+    const params = query(
+      [gyeongju, busan, osaka],
+      ['2026-12-08', '2026-12-09'],
+    );
+
+    expect(params.getAll('name')).toEqual([
+      '경주시',
+      '부산광역시',
+      '오사카 시',
+    ]);
+    // 부산은 지역이 없어도 키를 넣어 순서를 맞춘다.
+    expect(params.getAll('region')).toEqual(['경상북도', '', '오사카 부']);
+    expect(params.getAll('cc')).toEqual(['KR', 'KR', 'JP']);
+    expect(params.getAll('move')).toEqual(['2026-12-08', '2026-12-09']);
+
+    const { places, moves, error } = parse(params.toString());
+    expect(error).toBeNull();
+    expect(places.map((p) => [p.name, p.region, p.countryCode])).toEqual([
+      ['경주시', '경상북도', 'KR'],
+      ['부산광역시', '', 'KR'],
+      ['오사카 시', '오사카 부', 'JP'],
+    ]);
+    expect(moves).toEqual(['2026-12-08', '2026-12-09']);
+  });
+
+  it('직접 조정하지 않았으면 move를 넣지 않고, 읽으면 빈 목록(추천 나눔)이다', () => {
+    const params = query([gyeongju, osaka]);
+    expect(params.has('move')).toBe(false);
+    expect(parse(params.toString()).moves).toEqual([]);
+  });
+
+  it('여행지가 한 곳이면 move가 있어도 무시한다', () => {
+    const { moves, error } = parse(
+      `${BASE}&start=${START}&end=${END}&move=2026-12-08`,
+    );
+    expect(error).toBeNull();
+    expect(moves).toEqual([]);
+  });
+
+  it('맞지 않는 move는 무시하고 추천 나눔을 쓴다', () => {
+    const base = query([gyeongju, busan, osaka]).toString();
+    for (const moves of [
+      ['2026-12-08'],
+      ['2026-12-09', '2026-12-08'],
+      ['2026-12-08', '2026-12-08'],
+      ['2026-12-06', '2026-12-08'],
+      ['2026-12-08', '2026-12-11'],
+      ['2026-12-08', '2026-12-32'],
+    ]) {
+      const suffix = moves.map((date) => `&move=${date}`).join('');
+      const result = parse(base + suffix);
+      expect(result.error, suffix).toBeNull();
+      expect(result.moves, suffix).toEqual([]);
+    }
+  });
+
+  it('여행지 하나라도 잘못되면 여행지 오류를 낸다', () => {
+    const params = query([gyeongju, osaka]);
+    params.set('lon', '129.2249');
+    const result = parse(params.toString());
+    expect(result.places).toEqual([]);
+    expect(result.error).toMatch(/여행지/);
+  });
+
+  it(`여행지가 ${MAX_DESTINATIONS}곳보다 많으면 오류를 낸다`, () => {
+    const result = parse(
+      query(Array(MAX_DESTINATIONS + 1).fill(osaka)).toString(),
+    );
+    expect(result.places).toEqual([]);
+    expect(result.error).toMatch(`최대 ${MAX_DESTINATIONS}곳`);
+  });
+
+  it('여행 기간이 여행지 수보다 짧으면 오류를 내고, 여행지와 날짜는 남긴다', () => {
+    const params = tripToSearchParams({
+      places: [gyeongju, busan, osaka],
+      startDate: START,
+      endDate: '2026-12-07',
+    });
+    const result = parse(params.toString());
+    expect(result.error).toMatch('여행 기간(2일)이 여행지 수(3곳)보다 짧아요');
+    expect(result.places).toHaveLength(3);
+    expect([result.startDate, result.endDate]).toEqual([START, '2026-12-07']);
   });
 });
