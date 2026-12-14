@@ -5,7 +5,13 @@ import { useItineraryWeather } from '../hooks/useItineraryWeather';
 import { describePlace } from '../services/geocoding';
 import { trackEvent } from '../utils/analytics';
 import { diffDays, formatKoreanRange, formatMonthDay } from '../utils/date';
-import { recommendSplit, splitDays } from '../utils/itinerary';
+import {
+  boundariesToMoves,
+  moveBoundary,
+  movesToBoundaries,
+  recommendSplit,
+  splitDays,
+} from '../utils/itinerary';
 import { rainyPercent } from '../utils/rain';
 import { tripToSearchParams } from '../utils/tripParams';
 import { AddDestination } from './AddDestination';
@@ -36,20 +42,64 @@ function formatSegmentDates({ days }) {
  * 여행지마다 전체 기간의 날씨를 차례로 받은 뒤, 비 오는 날이 가장 적어지게 일수를 나눠(추천 나눔)
  * 맨 위에 일정 요약을, 그 아래에 여행지별 날짜 목록을 보여준다.
  * WeatherPage가 주소마다 key를 달리 줘서, 여행지를 더하거나 빼면 빈 상태에서 새로 시작한다.
+ *
+ * moves: 직접 조정한 도착 날짜(주소의 move). 비어 있으면 추천 나눔을 쓴다.
+ * 이동하는 날을 옮기면 주소의 move만 바꾼다. 받아 둔 날씨로 바로 다시 나누므로 다시 조회하지 않는다.
  */
-export function ItineraryResult({ trip }) {
+export function ItineraryResult({ trip, moves }) {
   const { places, startDate, endDate } = trip;
   const navigate = useNavigate();
   const { daysByPlace, loadedCount, loading, error } =
     useItineraryWeather(trip);
   const totalDays = diffDays(startDate, endDate) + 1;
 
-  const plan = useMemo(() => {
-    const split = daysByPlace && recommendSplit(daysByPlace);
-    return split
-      ? { ...split, segments: splitDays(daysByPlace, split.boundaries) }
-      : null;
-  }, [daysByPlace]);
+  const recommended = useMemo(
+    () => daysByPlace && recommendSplit(daysByPlace),
+    [daysByPlace],
+  );
+  const boundaries = useMemo(
+    () =>
+      moves.length
+        ? movesToBoundaries(moves, startDate)
+        : (recommended?.boundaries ?? null),
+    [moves, startDate, recommended],
+  );
+  const segments = useMemo(
+    () =>
+      daysByPlace && boundaries ? splitDays(daysByPlace, boundaries) : null,
+    [daysByPlace, boundaries],
+  );
+  const rainyDays = segments?.reduce((sum, { rainy }) => sum + rainy, 0) ?? 0;
+  const adjusted =
+    !!recommended && boundaries.join() !== recommended.boundaries.join();
+  const moreRain = adjusted ? rainyDays - recommended.rainyDays : 0;
+
+  // 경계를 옮기면 주소만 바꾸고(replace) 방문 기록은 쌓지 않는다. 추천과 같아지면 move를 지운다.
+  const showSplit = (next) => {
+    const same = next.join() === recommended.boundaries.join();
+    const query = tripToSearchParams({
+      places,
+      startDate,
+      endDate,
+      moves: same ? [] : boundariesToMoves(next, startDate),
+    });
+    navigate(`/weather?${query}`, { replace: true });
+  };
+
+  // index번째 경계 = (index + 2)번째 여행지에 도착하는 날
+  const canMove = (index, delta) =>
+    moveBoundary(boundaries, index, delta, totalDays) !== null;
+  const move = (index, delta) => {
+    const next = moveBoundary(boundaries, index, delta, totalDays);
+    if (!next) return;
+    trackEvent({
+      category: 'Trip Search',
+      action: 'Move Boundary',
+      label: places[index + 1].name,
+      value: delta,
+    });
+    showSplit(next);
+  };
 
   // 빼면 새 주소로 이동하므로 뒤로 가기로 되돌릴 수 있다. 남은 여행지끼리 일수를 다시 나눈다.
   const remove = (index) => {
@@ -106,25 +156,48 @@ export function ItineraryResult({ trip }) {
             </p>
           )}
 
-          {plan && (
+          {segments && (
             <>
-              <div className='rounded-3 bg-body-tertiary p-2 text-center'>
+              {/* aria-live: 이동하는 날을 옮길 때마다 바뀐 합계를 스크린리더가 읽어 준다. */}
+              <div
+                className='rounded-3 bg-body-tertiary p-2 text-center'
+                aria-live='polite'
+              >
                 <p className='fs-5 mb-0'>
-                  {totalDays}일 중 비 오는 날{' '}
-                  <strong>{plan.rainyDays}일</strong> (
-                  {rainyPercent(plan.rainyDays, totalDays)}%)
+                  {totalDays}일 중 비 오는 날 <strong>{rainyDays}일</strong> (
+                  {rainyPercent(rainyDays, totalDays)}%)
                 </p>
                 <p className='small text-body-secondary mb-0'>
-                  비 오는 날이 가장 적어지게 여행지별 일수를 나눴어요.
+                  {!adjusted &&
+                    '비 오는 날이 가장 적어지게 여행지별 일수를 나눴어요.'}
+                  {adjusted &&
+                    (moreRain > 0
+                      ? `직접 조정한 일정이에요. 추천 나눔보다 비 오는 날이 ${moreRain}일 많아요.`
+                      : '직접 조정한 일정이에요. 추천 나눔과 비 오는 날 수가 같아요.')}
                 </p>
               </div>
+              {adjusted && (
+                <button
+                  type='button'
+                  className='btn btn-sm btn-outline-primary align-self-center'
+                  onClick={() => {
+                    trackEvent({
+                      category: 'Trip Search',
+                      action: 'Reset Split',
+                    });
+                    showSplit(recommended.boundaries);
+                  }}
+                >
+                  추천으로 되돌리기
+                </button>
+              )}
 
               {/* 일수 비율 막대. 같은 내용을 아래 목록이 글로 알려주므로 스크린리더에는 숨긴다. */}
               <div
                 className='d-flex gap-1 rounded-3 overflow-hidden'
                 aria-hidden='true'
               >
-                {plan.segments.map((segment, i) => (
+                {segments.map((segment, i) => (
                   <div
                     key={i}
                     className={`${PLACE_COLORS[i]} small fw-semibold text-center text-truncate px-1 py-2`}
@@ -140,35 +213,66 @@ export function ItineraryResult({ trip }) {
 
           <ol className='list-unstyled d-flex flex-column gap-2 mb-0'>
             {places.map((place, i) => {
-              const segment = plan?.segments[i];
+              const segment = segments?.[i];
               return (
-                <li key={i} className='d-flex align-items-center gap-2'>
-                  <span
-                    className={`badge rounded-pill ${PLACE_COLORS[i]}`}
-                    aria-hidden='true'
-                  >
-                    {i + 1}
-                  </span>
-                  <div className='flex-grow-1'>
-                    <span className='fw-semibold'>{place.name}</span>{' '}
-                    <span className='small text-body-secondary'>
-                      {describePlace(place)}
-                    </span>
-                    {segment && (
-                      <span className='d-block small'>
-                        {formatSegmentDates(segment)} · {segment.total}일 · 비
-                        오는 날 {segment.rainy}일
+                <li key={i} className='d-flex flex-column gap-2'>
+                  {/* 2번째 여행지부터: 앞 여행지에서 이 여행지로 이동하는 날을 하루씩 옮긴다. */}
+                  {segment && i > 0 && (
+                    <div className='d-flex flex-wrap align-items-center gap-2 small ps-4'>
+                      <span className='text-body-secondary'>
+                        <span aria-hidden='true'>↓ </span>
+                        {formatMonthDay(segment.days[0].date)} 이동
                       </span>
-                    )}
+                      <div className='btn-group btn-group-sm'>
+                        <button
+                          type='button'
+                          className='btn btn-outline-secondary'
+                          aria-label={`${place.name}에 하루 일찍 도착`}
+                          disabled={!canMove(i - 1, -1)}
+                          onClick={() => move(i - 1, -1)}
+                        >
+                          ◀ 하루 일찍 이동
+                        </button>
+                        <button
+                          type='button'
+                          className='btn btn-outline-secondary'
+                          aria-label={`${place.name}에 하루 늦게 도착`}
+                          disabled={!canMove(i - 1, 1)}
+                          onClick={() => move(i - 1, 1)}
+                        >
+                          하루 늦게 이동 ▶
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  <div className='d-flex align-items-center gap-2'>
+                    <span
+                      className={`badge rounded-pill ${PLACE_COLORS[i]}`}
+                      aria-hidden='true'
+                    >
+                      {i + 1}
+                    </span>
+                    <div className='flex-grow-1'>
+                      <span className='fw-semibold'>{place.name}</span>{' '}
+                      <span className='small text-body-secondary'>
+                        {describePlace(place)}
+                      </span>
+                      {segment && (
+                        <span className='d-block small'>
+                          {formatSegmentDates(segment)} · {segment.total}일 · 비
+                          오는 날 {segment.rainy}일
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type='button'
+                      className='btn btn-sm btn-outline-secondary flex-shrink-0'
+                      aria-label={`${place.name} 삭제`}
+                      onClick={() => remove(i)}
+                    >
+                      삭제
+                    </button>
                   </div>
-                  <button
-                    type='button'
-                    className='btn btn-sm btn-outline-secondary flex-shrink-0'
-                    aria-label={`${place.name} 삭제`}
-                    onClick={() => remove(i)}
-                  >
-                    삭제
-                  </button>
                 </li>
               );
             })}
@@ -188,7 +292,7 @@ export function ItineraryResult({ trip }) {
         </div>
       </section>
 
-      {plan?.segments.map((segment, i) => (
+      {segments?.map((segment, i) => (
         <TripDayList
           key={i}
           place={places[i]}
